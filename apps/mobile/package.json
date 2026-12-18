@@ -1,0 +1,8 @@
+{
+  "name": "f1-insight-android",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11"
+  }
+}

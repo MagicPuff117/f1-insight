@@ -1,0 +1,21 @@
+.askF1{position:fixed;right:4%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10;background:#d82423;box-shadow:0 6px 24px #0006;border-radius:22px}
+main:has(.askF1){padding-bottom:80px}
+.engineer{color:#f5f6fa;background:#15161c;border:1px solid #40414c;border-radius:20px;width:min(460px,96vw);height:min(735px,94dvh);max-width:96vw;padding:18px;margin:auto 3vw auto auto}
+.engineer[open]{display:flex;flex-direction:column;gap:12px}
+.engineer::backdrop{background:#06070b99}
+.engineer .legend{gap:6px}
+.engineer strong{flex:1;font-size:16px}
+.engineer button{padding:10px}
+.conversation{overflow:auto;flex:1;overflow-wrap:anywhere;overscroll-behavior:contain}
+.conversation p{white-space:pre-line;font-size:15px;line-height:1.55}
+.conversation button{display:block;text-align:left;margin-bottom:8px;line-height:1.5}
+.question,.finding{padding:12px;border-radius:12px;background:#23252d}
+.question{margin-left:10%;background:#343743}
+.finding{margin:8px 0;border-left:3px solid #ff534c}
+.finding p{margin:6px 0 0}
+.engineer form{display:grid;gap:10px}
+.engineer label{display:flex;align-items:center;gap:10px;color:#c7c9d4;font-size:13px;line-height:1.35}
+.engineer input{width:18px;height:18px;flex-shrink:0;margin:0}
+.engineer textarea{resize:none;border-radius:10px;background:#22242b;color:white;padding:10px;font:16px Arial;max-width:100%;width:100%;border:1px solid #454752}
+.engineer form button{background:#cf2420}
+@media(max-width:550px){.engineer{margin:auto;padding:12px}.askF1{font-size:12px}}

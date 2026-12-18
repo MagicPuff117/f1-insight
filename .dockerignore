@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/android
+**/*.env
+**/.env*
+**/__pycache__
+.git
+.venv
+**/.state
+**/*.keystore
+**/*.jks
+**/*.pem
+**/*.key
+**/*.apk
+docs

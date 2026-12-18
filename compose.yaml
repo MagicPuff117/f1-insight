@@ -1,0 +1,33 @@
+name: f1-insight
+services:
+  app:
+    build: .
+    image: f1-insight:${APP_REVISION:-local}
+    volumes:
+      - state:/srv/.state
+    restart: unless-stopped
+    environment:
+      APP_REVISION: ${APP_REVISION:-local}
+      F1_BEHIND_CADDY: "1"
+      GIGACHAT4_API_KEY: ${GIGACHAT4_API_KEY:-}
+      AI_HOURLY_LIMIT: ${AI_HOURLY_LIMIT:-10}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE: ${SITE:-:80}
+    depends_on:
+      app:
+        condition: service_healthy
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  certificates:
+  state:

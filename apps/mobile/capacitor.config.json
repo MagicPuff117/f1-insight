@@ -1,0 +1,6 @@
+{
+  "appId": "app.f1insight.mobile",
+  "appName": "F1 Insight",
+  "webDir": "dist",
+  "android": {"adjustMarginsForEdgeToEdge": "force"}
+}

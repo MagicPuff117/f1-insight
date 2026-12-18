@@ -1,0 +1,22 @@
+{
+  "name": "f1-insight",
+  "private": true,
+  "workspaces": ["apps/mobile"],
+  "type": "module",
+  "scripts": {
+    "dev": "vite apps/web",
+    "build": "tsc --noEmit && vite build apps/web",
+    "mobile": "tsc --noEmit && vite build apps/web --outDir ../mobile/dist --emptyOutDir && node apps/mobile/prepare.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

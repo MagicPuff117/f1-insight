@@ -1,0 +1,11 @@
+{$SITE} {
+    encode gzip
+    header /api/* Cache-Control "no-store"
+    header / Cache-Control "no-cache"
+    request_body {
+        max_size 8KB
+    }
+    reverse_proxy app:8000 {
+        header_up X-F1-Remote {remote_host}
+    }
+}

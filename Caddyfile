@@ -1,11 +1,25 @@
 {$SITE} {
     encode gzip
-    header /api/* Cache-Control "no-store"
-    header / Cache-Control "no-cache"
-    request_body {
-        max_size 8KB
+    handle /download/f1-insight.apk {
+        root * /srv/downloads
+        rewrite * /f1-insight.apk
+        header Content-Type "application/vnd.android.package-archive"
+        header Content-Disposition "attachment; filename=f1-insight.apk"
+        header Cache-Control "no-cache"
+        header X-Content-Type-Options "nosniff"
+        file_server
     }
-    reverse_proxy app:8000 {
-        header_up X-F1-Remote {remote_host}
+    handle /download/* {
+        respond 404
+    }
+    handle {
+        header /api/* Cache-Control "no-store"
+        header / Cache-Control "no-cache"
+        request_body {
+            max_size 8KB
+        }
+        reverse_proxy app:8000 {
+            header_up X-F1-Remote {remote_host}
+        }
     }
 }

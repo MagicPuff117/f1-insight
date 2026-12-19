@@ -43,13 +43,18 @@ const base = import.meta.env.VITE_API_URL || ''
 const saved = document.cookie.match(/(?:^|;\s*)f1lang=(ru|en)(?:;|$)/)?.[1] || localStorage.getItem('f1lang')
 export const lang = saved==='ru'||saved==='en'?saved:navigator.language.toLowerCase().startsWith('ru')?'ru':'en'
 document.documentElement.lang=lang
-export type ChatContext={season:number;round?:number;drivers:string[];laps:number[]}
+export type AppView='calendar'|'drivers'|'teams'|'news'|'weekend'|'results'|'telemetry'|'strategy'|'rules'
+export type ChatContext={season:number;view?:AppView;round?:number;drivers:string[];laps:number[]}
+export type ToolNavigation={
+  view:AppView;season:number;round?:number;session?:Session['code'];position?:number;
+  drivers?:string[];laps?:number[];query?:string;ref?:string
+}
 export type Saved=ChatContext & {id:string}
 export type Proposal={token:string;before:ChatContext|null;after:ChatContext}
 export type ChatRequest=ChatContext & {public:true;question:string;previous?:string;target?:string}
 export type Credentials={login:string;password:string;confirmation?:string;remember:boolean}
 export type ChatReply={status:'ok'|'clarify'|'error';answer:string;traceId:string;steps:{
-  tool:'find_final_race'|'filter_results'|'compare_drivers'|'compare_laps'|'search_rules'|'save_comparison'|'update_comparison';evidence?:string;error?:boolean;sources?:Source[];proposal?:Proposal
+  tool:'find_final_race'|'filter_results'|'compare_drivers'|'compare_laps'|'search_rules'|'save_comparison'|'update_comparison';evidence?:string;error?:boolean;sources?:Source[];proposal?:Proposal;navigation?:ToolNavigation
 }[]}
 async function request<T>(path: string, body?: object): Promise<T> {
   const controller = new AbortController()

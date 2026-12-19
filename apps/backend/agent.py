@@ -15,6 +15,40 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from . import insights, main, metrics, regulations
 
 
+class ToolNavigation(BaseModel):
+    """Типизированный переход к данным инструмента внутри приложения."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    view: Literal["calendar", "drivers", "weekend", "results", "telemetry", "strategy", "rules"]
+    season: Literal[2025, 2026]
+    round: int | None = Field(default=None, ge=1, le=50)
+    session: Literal["FP1", "FP2", "FP3", "SQ", "S", "Q", "R"] | None = None
+    position: int | None = Field(default=None, ge=1, le=30)
+    drivers: list[str] = Field(default_factory=list, max_length=2)
+    laps: list[int] = Field(default_factory=list, max_length=2)
+    query: str | None = Field(default=None, max_length=400)
+    ref: str | None = Field(default=None, max_length=32)
+
+
+def navigation(args, result):
+    """Связать карточку только с проверенными аргументами и результатом backend."""
+    if isinstance(args, FinalRace):
+        target = ToolNavigation(view="weekend", season=args.season, round=result["round"])
+    elif isinstance(args, RaceResult):
+        target = ToolNavigation(view="results", season=args.season, round=args.round,
+                                session="R", position=args.position)
+    elif isinstance(args, CompareLaps):
+        target = ToolNavigation(view="strategy", season=args.season, round=args.round,
+                                drivers=[args.left, args.right], laps=[args.leftLap, args.rightLap])
+    elif isinstance(args, DriverPair):
+        target = ToolNavigation(view="drivers", season=args.season, drivers=[args.left, args.right])
+    elif isinstance(args, SearchRules):
+        target = ToolNavigation(view="rules", season=2026, query=args.query,
+                                ref=result[0]["ref"] if result else None)
+    else:
+        return None
+    return target.model_dump(exclude_none=True)
+
+
 class FinalRace(BaseModel):
     """Найти заключительный этап сезона по календарю."""
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -239,7 +273,8 @@ def answer(request):
                 raise ValueError()
             laps = selected*2 if len(selected)==1 else selected
             return main.propose_comparison(main.Comparison(
-                season=season, round=race, drivers=pair, laps=laps, target=request.target if editing else None))
+                season=season, view=request.view, round=race, drivers=pair, laps=laps,
+                target=request.target if editing else None))
         if lap_question and not isinstance(args, (CompareLaps, FinalRace)):
             raise ValueError()
         if isinstance(args, CompareLaps):
@@ -283,6 +318,7 @@ def answer(request):
             if not isinstance(call["id"], str):
                 raise ValueError()
             result = execute(call, trace_id, check)
+            args = REGISTRY[call["function"]["name"]].model_validate_json(call["function"]["arguments"])
         except (ValueError, LookupError, TypeError):
             if rules:
                 return reply("clarify", "Уточните номер статьи FIA." if ru else "Please specify the FIA article.")
@@ -309,7 +345,7 @@ def answer(request):
             if not result:
                 return reply("clarify", "Статья не найдена. Уточните термин или номер пункта FIA." if ru else
                              "No matching article. Please specify an FIA term or article number.")
-            steps.append(dict(tool=name, sources=result))
+            steps.append(dict(tool=name, sources=result, navigation=navigation(args, result)))
             messages.extend([{"role":"assistant","content":message.get("content") or "", "tool_calls":calls},
                              {"role":"tool","tool_call_id":call["id"],
                               "content":json.dumps(regulations.excerpts(result), ensure_ascii=False)}])
@@ -327,7 +363,7 @@ def answer(request):
             row = next(r for r in main.standings(season)["calendar"] if r["round"] == race)
             title = RACE_NAMES.get(row["circuit"], result["name"]) if ru else result["name"]
             evidence = f"{season} · №{race} · {title}"
-        steps.append(dict(tool=name, evidence=evidence))
+        steps.append(dict(tool=name, evidence=evidence, navigation=navigation(args, result)))
         value = evidence if name == "compare_laps" else json.dumps(insights.readable(result), ensure_ascii=False)
         messages.extend([{"role":"assistant","content":message.get("content") or "", "tool_calls":calls},
                          {"role":"tool","tool_call_id":call["id"], "content":value}])

@@ -9,6 +9,9 @@
 **/.state
 **/*.keystore
 **/*.jks
+**/*.p12
+**/*.pfx
+**/*.b64
 **/*.pem
 **/*.key
 **/*.apk

@@ -88,6 +88,8 @@ def search_rules(request: RuleQuery):
 
 class Comparison(Localized):
     season: Literal[2025, 2026]
+    view: Literal["calendar", "drivers", "teams", "news", "weekend", "results",
+                  "telemetry", "strategy", "rules"] | None = None
     round: int | None = Field(default=None, ge=1, le=50)
     drivers: list[str] = Field(default_factory=list, max_length=2)
     laps: list[int] = Field(default_factory=list, max_length=2)

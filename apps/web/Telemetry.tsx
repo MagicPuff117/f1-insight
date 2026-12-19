@@ -5,10 +5,11 @@ import {Circuit} from './Circuit'
 import {compound,person,t} from './locale'
 
 type Pair = {drivers:Driver[];colors:string[]}
-type Options = Pair & {race:Race;year:number;eligible:Driver[];strategy:boolean;choose:(i:number,id:string)=>void;onLaps:(laps:number[])=>void}
+type Options = Pair & {race:Race;year:number;eligible:Driver[];strategy:boolean;choose:(i:number,id:string)=>void;onLaps:(laps:number[])=>void;
+  restore?:{id:number;laps:number[]}}
 const kmh=t('км/ч','km/h')
 const sec=t('с','s')
-const tyres:Record<string,string>={SOFT:'#ff534c',MEDIUM:'#ffd044',HARD:'#fff',INTERMEDIATE:'#50da72',WET:'#58afff'}
+const tyres:Record<string,string>={SOFT:'var(--tyre-soft)',MEDIUM:'var(--tyre-medium)',HARD:'var(--tyre-hard)',INTERMEDIATE:'var(--tyre-intermediate)',WET:'var(--tyre-wet)'}
 const time=(s:number)=>`${Math.floor(s/60)}:${(s%60).toFixed(3).padStart(6,'0')}`
 
 function Plot({series,colors,marker,label}:{
@@ -64,7 +65,7 @@ function Sensors({drivers,colors,traces,length,race}:Pair & {traces:Trace[];leng
   </section>
 }
 
-function Details({drivers,colors,year,race,strategy,onLaps}:Options){
+function Details({drivers,colors,year,race,strategy,onLaps,restore}:Options){
   const round=race.round
   const [pace,set]=useState<Pace[]>([])
   const [laps,select]=useState<Lap[]>([])
@@ -72,20 +73,24 @@ function Details({drivers,colors,year,race,strategy,onLaps}:Options){
   const [traces,draw]=useState<Trace[]>([])
   const [busy,wait]=useState(false)
   const [error,fail]=useState('')
-  async function load(){
+  async function load(requested?:number[]){
     wait(true);fail('')
     try{
       if(!pace.length){
         const rows:Pace[]=[]
         for(const d of drivers)rows.push(await api.pace(year,round,d.id))
         set(rows)
+        const restored=requested?.length===2?rows.map((p,i)=>p.laps.find(l=>l.n===requested[i])):[]
         const shared=rows[0].laps.flatMap(a=>{
           const b=rows[1].laps.find(l=>l.n===a.n)
           return b?[[a,b]]:[]
         })
         const clean=shared.filter(pair=>pair[0].n>1 && pair.every((l,i)=>!l.out&&!rows[i].pits.some(p=>p.n===l.n)))
         const best=(clean.length?clean:shared).sort(([a,b],[c,d])=>a.seconds+b.seconds-c.seconds-d.seconds)[0]
-        select(best??rows.map(p=>p.laps.reduce((a,b)=>a.seconds<b.seconds?a:b)))
+        const fallback=best??rows.map(p=>p.laps.reduce((a,b)=>a.seconds<b.seconds?a:b))
+        const selected=restored.length===2&&restored.every(Boolean)?restored as Lap[]:fallback
+        if(restored.length===2&&!restored.every(Boolean))fail(t('Сохранённые круги недоступны. Показан ближайший доступный выбор.','Saved laps are unavailable. The closest available selection is shown.'))
+        select(selected)
       }else{
         const data:Trace[]=[]
         for(const [i,d] of drivers.entries())data.push(await api.trace(year,round,d.id,laps[i].n))
@@ -93,6 +98,13 @@ function Details({drivers,colors,year,race,strategy,onLaps}:Options){
       }
     }catch(e){fail((e as Error).message)}finally{wait(false)}
   }
+  useEffect(()=>{
+    if(!restore)return
+    if(!pace.length){if(!busy)void load(restore.laps);return}
+    const restored=pace.map((p,i)=>p.laps.find(l=>l.n===restore.laps[i]))
+    if(restored.every(Boolean)){select(restored as Lap[]);draw([]);fail('')}
+    else fail(t('Сохранённые круги недоступны для этой пары.','Saved laps are unavailable for this pair.'))
+  },[restore?.id])
   const last=Math.max(1,...pace.flatMap(p=>p.laps.map(l=>l.n)))
   function change(rows:Lap[]){select(rows);draw([]);fail('')}
   const common=pace[0]?.laps.filter(l=>pace[1].laps.some(r=>r.n===l.n)) ?? []
@@ -142,7 +154,7 @@ function Details({drivers,colors,year,race,strategy,onLaps}:Options){
       </section>
     </>}
     {!traces.length && (!pace.length||!strategy) && <section>
-      <button disabled={busy} onClick={load}>{busy?t('Загружаем OpenF1…','Loading OpenF1…'):pace.length?t('Сравнить датчики на выбранных кругах','Compare sensors on selected laps'):t('Загрузить темп, шины и пит-стопы','Load pace, tyres and pit stops')}</button>
+      <button disabled={busy} onClick={()=>void load()}>{busy?t('Загружаем OpenF1…','Loading OpenF1…'):pace.length?t('Сравнить датчики на выбранных кругах','Compare sensors on selected laps'):t('Загрузить темп, шины и пит-стопы','Load pace, tyres and pit stops')}</button>
       {error && <p role="alert">{error}</p>}
     </section>}
     {!!traces.length && !strategy && <Sensors race={race} drivers={drivers} colors={colors} traces={traces} length={pace[0].length}/>}

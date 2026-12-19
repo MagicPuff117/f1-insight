@@ -1,0 +1,224 @@
+/* theme.css — design tokens for F1 Insight.
+ *
+ * The theme is applied to <html data-theme="dark|light"> by Theme.tsx and
+ * the critical inline script in index.html before the first paint, so the
+ * correct palette is in place before the browser paints (no flash of the
+ * wrong theme). `color-scheme` is kept in sync for native form controls
+ * and scrollbars.
+ *
+ * Dark palette preserves the original look; light palette is a high-
+ * contrast theme for every screen (map, pins, calendar, results, news,
+ * rules, chat, fields, buttons, SVG charts, tracks, tyres, team shades).
+ *
+ * All component-level overrides are scoped to [data-theme="..."] so they
+ * win over the component stylesheets regardless of import order.
+ *
+ * There is no [data-theme="light"] block: the light palette is the :root
+ * default below, so both "system-not-dark" and an explicit "light" choice
+ * resolve to the same uniform #f1f3f6. Only rules that genuinely differ
+ * between the two themes are scoped to [data-theme="dark"] (flat selectors,
+ * no nesting — compatible with old WebViews).
+ */
+
+:root {
+  --bg: #f1f3f6;
+  --surface: #ffffff;
+  --surface-raised: #f6f8fb;
+  --border: #ccd1db;
+  --border-strong: #b2b9c6;
+  --text: #16181f;
+  --text-2: #323743;
+  --muted: #565d6b;
+  --accent: #ff534c;
+  --accent-bg: #fbe9e7;
+  --accent-ink: #1a0a09;
+  --success: #0f8f5c;
+  --points-normal: #0f8f5c;
+  --points-attack: #7a5fc0;
+  --info: #1d5fb0;
+  --warn: #9a5400;
+  --tyre-soft: #d62828;
+  --tyre-medium: #c88a00;
+  --tyre-hard: #444444;
+  --tyre-intermediate: #0f8f5c;
+  --tyre-wet: #1d5fb0;
+  --input-bg: #ffffff;
+  --input-border: #aab2c0;
+  --input-focus: #d62226;
+  --code-bg: #eef1f5;
+  --shadow: 0 1px 4px rgba(22, 24, 31, .10);
+  --scrollbar-bg: #e3e7ee;
+  --outline: #3a4250;
+  --radius: 10px;
+}
+
+[data-theme="dark"] {
+  --bg: #101115;
+  --surface: #181a21;
+  --surface-raised: #21242e;
+  --border: #303139;
+  --border-strong: #444650;
+  --text: #f5f6fa;
+  --text-2: #d6d9e2;
+  --muted: #878b99;
+  --accent: #ff534c;
+  --accent-bg: #3a1412;
+  --accent-ink: #180807;
+  --success: #46e1ca;
+  --points-normal: #46e1ca;
+  --points-attack: #ad9aff;
+  --info: #5b9bff;
+  --warn: #e0a33e;
+  --tyre-soft: #ff534c;
+  --tyre-medium: #ffd044;
+  --tyre-hard: #ffffff;
+  --tyre-intermediate: #50da72;
+  --tyre-wet: #58afff;
+  --input-bg: #121318;
+  --input-border: #434450;
+  --input-focus: #ff534c;
+  --code-bg: #15171f;
+  --shadow: 0 1px 4px rgba(0, 0, 0, .45);
+  --scrollbar-bg: #1d1f26;
+  --outline: #e0e5ef;
+}
+
+/* Shared surfaces and controls — one flat block for both themes. The --*
+   tokens above resolve to the correct value per theme, so no per-theme
+   duplication is needed for rules that look the same in both. */
+header { border-color: var(--border); }
+section { border-color: var(--border); background: var(--surface); }
+.row, .driver { border-top-color: var(--border); }
+small, a { color: var(--muted); }
+button { background: var(--surface-raised); border-color: var(--border); color: var(--text); }
+button:hover:not(:disabled) { filter: brightness(1.08); }
+button:disabled { opacity: .55; }
+input, select { background: var(--input-bg); color: var(--text); border-color: var(--input-border); }
+input[type="search"], .filters select { background: var(--input-bg); border-color: var(--input-border); }
+
+.account section { background: linear-gradient(145deg, var(--surface-raised), var(--surface) 60%); border-color: var(--border); }
+.account input:not([type=checkbox]) { background: var(--input-bg); color: var(--text); border-color: var(--input-border); }
+.account .remember input { accent-color: var(--accent); }
+
+.atlas section, .spotlight { border-color: var(--border); background: var(--surface); }
+.tabs { border-block: 1px solid var(--border); }
+.tabs button { color: var(--muted); }
+.rounds small { color: var(--muted); }
+.rounds button { background: var(--surface-raised); border-color: var(--border); }
+.rounds button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.mapTools i { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.mapFoot i + i { background: var(--success); }
+.month .dateRow { border-top-color: var(--border); }
+.month .dateRow strong { color: var(--text-2); }
+.month .dateRow[aria-pressed="true"], .month .dateRow[aria-pressed="true"] strong, .month .dateRow[aria-pressed="true"] small { color: var(--accent); }
+.interactive { background: var(--code-bg); }
+.pin.sprint:after { background: var(--success); }
+.pin b { border-color: var(--accent); background: var(--surface-raised); color: var(--text); }
+
+.engineer { background: var(--surface); border-color: var(--border); }
+.engineer::backdrop { background: rgba(16, 17, 21, .72); }
+.engineer .legend { color: var(--text-2); }
+.conversation p { color: var(--text); }
+.question, .finding { background: var(--surface-raised); }
+.question { border-left-color: var(--accent); }
+.finding { border-left-color: var(--accent); }
+.finding .toolLink { background: var(--surface-raised); border-color: var(--border); color: var(--text); }
+.contextControls { background: var(--surface-raised); border-color: var(--border); }
+.engineer textarea { background: var(--input-bg); color: var(--text); border-color: var(--input-border); }
+.askRow button { background: var(--accent); color: var(--accent-ink); }
+.continueChip { border-color: var(--border); }
+.cloudNotice { color: var(--muted); }
+
+.telemetry select { background: var(--input-bg); color: var(--text); border-color: var(--input-border); }
+.legend b { color: inherit; }
+.rubber div { border-right-color: var(--border); }
+.turns button { background: var(--surface-raised); border-color: var(--border); color: var(--text); }
+.protocol.focused { background: var(--surface-raised); border-left-color: var(--accent); }
+.splits { color: var(--text-2); }
+
+.weather { background: var(--surface-raised); border-color: var(--border); }
+.protocol { border-top-color: var(--border); }
+.digest button { background: var(--accent); color: var(--accent-ink); }
+.basket button.remove { background: var(--surface-raised); border-color: var(--border); color: var(--text); }
+.basket button.clear { color: var(--muted); }
+.evidence a { color: var(--success); }
+.note, .news section > small, .digest small { color: var(--success); }
+
+.days button[aria-pressed="true"], .primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 16px var(--accent); }
+
+[data-theme="light"] .days { color: var(--text-2) }
+[data-theme="light"] .days small { color: var(--muted) }
+[data-theme="light"] .tabs button { color: var(--text-2) }
+[data-theme="light"] header .rulesLink { color: var(--text-2) }
+[data-theme="light"] .atlas .world { background: radial-gradient(ellipse at 75% -30%, #e9eff6, transparent 40%) fixed, radial-gradient(ellipse at 50% 40%, var(--surface-raised) 0%, transparent 62%), linear-gradient(#b8c4d4 1px, transparent 1px), linear-gradient(90deg, #b8c4d4 1px, transparent 1px), var(--bg); background-size: auto, auto, 42px 42px, 42px 42px, auto; }
+[data-theme="light"] .pin { background: transparent }
+[data-theme="light"] .pin:after { background: #334155; stroke: #ffffff; }
+[data-theme="light"] .pin[aria-pressed="true"]:after, .pin:hover:after { background: #ff534c; stroke: #ffffff }
+
+button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent-ink); }
+
+svg text { fill: var(--text-2); }
+svg line { stroke: var(--border); }
+
+/* The rules below genuinely differ between the themes, so they stay
+   [data-theme] scoped. The light side is the :root default above. */
+[data-theme="dark"] .atlas .world { background: radial-gradient(ellipse at 75% -30%, #27232d, transparent 58%) fixed, radial-gradient(ellipse at 50% 40%, var(--surface-raised) 0%, transparent 62%), linear-gradient(#29333f55 1px, transparent 1px), linear-gradient(90deg, #29333f55 1px, transparent 1px), var(--bg); background-size: auto, auto, 42px 42px, 42px 42px, auto; }
+[data-theme="dark"] .atlas .spotlight { background: linear-gradient(110deg, #352027, var(--surface) 47%); }
+[data-theme="dark"] .mapFoot i { background: #c2d4eb; }
+[data-theme="dark"] .days button { background: #48292e; color: #ff817a; }
+[data-theme="dark"] .pin:after { background: #dce7f7; }
+[data-theme="dark"] .fast { color: var(--success); }
+[data-theme="dark"] .jump { background: var(--success); color: #101115; }
+[data-theme="dark"] button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+[data-theme="dark"] body { background: radial-gradient(ellipse at 75% -30%, #27232d, transparent 58%) fixed; }
+
+/* plain flat rules for the compact theme select */
+.themeSelect { max-width:124px;height:34px;margin:0; }
+html[data-theme] { background-color: var(--bg); }
+[data-theme="light"] .outline { stroke: #364254 }
+.pair, .legend, .telemetry, .driver { color: inherit }
+[data-theme="light"] :is(.pair,.legend,.telemetry,.driver) :is(b,strong,h3,div)[style*="color:"] { filter: brightness(.60) }
+[data-theme="dark"] button[aria-pressed="true"] { background: #48292e; color: #ff817a; }
+[data-theme="light"] button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.themeSelect { background: var(--surface); }
+.themeSelect option { background: var(--surface); }
+
+[data-theme="light"] .news h3 a { color: var(--info) }
+[data-theme="light"] .news p { color: var(--text-2) }
+[data-theme="light"] .rowRule p { color: var(--text-2) }
+[data-theme="light"] .telemetry p { color: var(--text-2) }
+[data-theme="light"] .ai p { color: var(--text-2) }
+[data-theme="light"] .fiaSources a { color: var(--info) }
+[data-theme="light"] .cloudNotice { color: var(--muted) }
+[data-theme="light"] .basket details { color: var(--text-2) }
+[data-theme="light"] .account [role=alert] { color: #b3261e }
+[data-theme="light"] .ai { background: linear-gradient(145deg, #e9eff6, #f6f8fb) }
+[data-theme="light"] .spotlight { background: linear-gradient(110deg, #e9eff6, #f6f8fb) }
+.pin:after { background: #334155; stroke: #ffffff }
+
+.accountBar { width:100% }
+.accountBar small { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.accountBar .themeSelect { width:120px; flex-shrink:0 }
+
+[data-theme="light"] .mapTools button { background: var(--surface-raised); color: var(--text); border-color: var(--border) }
+[data-theme="light"] .mapTools button[aria-pressed="true"] { background: var(--text); color: #ffffff }
+
+html[data-theme] .month button.dateRow[aria-pressed="true"] { background: transparent }
+html[data-theme] .month button.dateRow[aria-pressed="true"] { color: var(--text) }
+html[data-theme] .month button.dateRow[aria-pressed="true"] strong { color: var(--text) }
+html[data-theme] .month button.dateRow[aria-pressed="true"] small { color: var(--text) }
+html[data-theme] .tabs button[aria-pressed="true"] { background: transparent; color: var(--text); border-bottom-color: var(--accent) }
+
+[data-theme="light"] .days button:not([aria-pressed="true"]) { background: #fbe4e6; color: #8c1d18 }
+
+/* base surface, sizing */
+html { background: var(--bg); }
+html, body { height: 100%; }
+
+/* focused outlines keep the red accent, visible in both themes */
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* light theme: purple fast/splits on white needs a darker, contrasting hue */
+[data-theme="light"] .fast, [data-theme="light"] .protocol small.fast { color: var(--info); }
+
+@media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }

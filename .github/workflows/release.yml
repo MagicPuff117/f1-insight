@@ -47,6 +47,11 @@ jobs:
   android:
     needs: check
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    outputs:
+      release_apk: ${{ steps.signing.outputs.release_apk }}
+    env:
+      API_URL: ${{ vars.API_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,33 +62,98 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Validate main-only release configuration without exposing signing secrets
+        id: signing
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_KEYSTORE" != "$HAS_PASSWORD" ]; then
+            echo "::error::Set both ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD. The signing configuration is incomplete."
+            exit 1
+          fi
+          if [ "$HAS_KEYSTORE" != "true" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are required for the main release. No debug or temporary signing fallback is allowed."
+            exit 1
+          fi
+          if [ -z "${API_URL:-}" ]; then
+            echo "::error::vars.API_URL must be set to the public HTTPS origin (https://f1insight.mooo.com) for the main Android release."
+            exit 1
+          fi
+          echo "release_apk=true" >> "$GITHUB_OUTPUT"
+          echo "apk_path=$RUNNER_TEMP/f1-insight.apk" >> "$GITHUB_OUTPUT"
+      - name: Validate release API origin
+        if: steps.signing.outputs.release_apk == 'true'
+        run: python3 ops/check.py "$API_URL" --validate-only
+      - name: Set Android version from run number
+        run: |
+          set -euo pipefail
+          case "$GITHUB_RUN_NUMBER" in *[!0-9]*|'') echo "::error::GITHUB_RUN_NUMBER must be a positive integer."; exit 1 ;; esac
+          echo "ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run mobile
         env:
-          VITE_API_URL: ${{ vars.API_URL || 'https://example.invalid' }}
-      - name: Set up optional persistent Android test signing key
-        env:
-          STORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$STORE" ]; then
-            umask 077
-            mkdir -p "$HOME/.android"
-            printf '%s' "$STORE" | base64 --decode > "$HOME/.android/debug.keystore"
-          else
-            echo "::warning::Temporary APK signature. Next install may require uninstalling this build."
-          fi
-      - run: bash gradlew assembleDebug --no-daemon
+          VITE_API_URL: ${{ vars.API_URL }}
+      - name: Build unsigned release APK
+        if: steps.signing.outputs.release_apk == 'true'
         working-directory: apps/mobile/android
-      - name: Verify packaged API origin
-        if: vars.API_URL != ''
+        run: bash gradlew assembleRelease --no-daemon
+      - name: Zipalign and sign release APK
+        if: github.ref == 'refs/heads/main' && steps.signing.outputs.release_apk == 'true'
         env:
-          API_URL: ${{ vars.API_URL }}
-        run: python3 ops/check.py "$API_URL" --apk apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
-      - uses: actions/upload-artifact@v4
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          signing_dir="$RUNNER_TEMP/android-signing"
+          keystore="$signing_dir/f1insight.p12"
+          unsigned="apps/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          aligned="$signing_dir/f1-insight-aligned.apk"
+          signed="$RUNNER_TEMP/f1-insight.apk"
+          mkdir -p "$signing_dir"
+          trap 'rm -rf "$signing_dir"' EXIT
+          test -f "$unsigned"
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          test -n "$build_tools"
+          test -x "$build_tools/zipalign"
+          test -x "$build_tools/apksigner"
+          test -x "$build_tools/aapt"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          "$build_tools/zipalign" -f -p 4 "$unsigned" "$aligned"
+          "$build_tools/apksigner" sign \
+            --ks "$keystore" \
+            --ks-type PKCS12 \
+            --ks-key-alias f1insight \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --out "$signed" \
+            "$aligned"
+          unset ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD
+          rm -f "$keystore"
+          "$build_tools/apksigner" verify --verbose --print-certs "$signed"
+          "$build_tools/zipalign" -c -p 4 "$signed"
+          badging=$("$build_tools/aapt" dump badging "$signed")
+          version_line=${badging%%$'\n'*}
+          case "$version_line" in
+            *"versionCode='$ANDROID_VERSION_CODE'"*"versionName='$ANDROID_VERSION_NAME'"*) ;;
+            *) echo "::error::Signed APK has unexpected versionCode/versionName."; exit 1 ;;
+          esac
+          printf '%s\n' "$version_line"
+      - name: Verify packaged API origin
+        env:
+          APK_PATH: ${{ steps.signing.outputs.apk_path }}
+        run: python3 ops/check.py "$API_URL" --apk "$APK_PATH"
+      - name: Upload signed release APK (Actions artifact)
+        if: steps.signing.outputs.release_apk == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          name: f1-insight-${{ vars.API_URL && 'android' || 'unconfigured' }}
-          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          name: f1-insight-signed-apk
+          path: ${{ runner.temp }}/f1-insight.apk
           if-no-files-found: error
+          retention-days: 7
   deploy:
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true' && vars.API_URL != ''
     needs: [check, android]
@@ -95,6 +165,12 @@ jobs:
         with:
           name: docker-${{ github.sha }}
           path: ${{ runner.temp }}
+      - name: Download verified signed APK
+        if: needs.android.outputs.release_apk == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: f1-insight-signed-apk
+          path: ${{ runner.temp }}/apk
       - name: Deploy exact revision
         env:
           HOST: ${{ secrets.VPS_HOST }}
@@ -102,6 +178,7 @@ jobs:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           API_URL: ${{ vars.API_URL }}
+          RELEASE_APK: ${{ needs.android.outputs.release_apk }}
         run: |
           set -euo pipefail
           umask 077
@@ -109,10 +186,19 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           python3 ops/check.py "$API_URL" --validate-only
+          case "$RELEASE_APK" in true|false) ;; *) echo "Invalid Android release state"; exit 1 ;; esac
           remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "$USERNAME@$HOST")
           "${remote[@]}" 'set -eu; test "$(uname -m)" = x86_64; test -f ~/f1-insight/.env; docker compose version; docker info >/dev/null'
           "${remote[@]}" 'docker image load' < "$RUNNER_TEMP/app.tar.gz"
+          if [ "$RELEASE_APK" = "true" ]; then
+            test -f "$RUNNER_TEMP/apk/f1-insight.apk"
+            "${remote[@]}" "set -eu; umask 077; install -d -m 755 ~/f1-insight/downloads; cat > ~/f1-insight/downloads/$GITHUB_SHA.apk" < "$RUNNER_TEMP/apk/f1-insight.apk"
+          fi
           tar cf - compose.yaml Caddyfile ops/deploy.sh | "${remote[@]}" \
-            "set -eu; mkdir -p ~/f1-insight/$GITHUB_SHA; cd ~/f1-insight/$GITHUB_SHA; tar xf -; sh ops/deploy.sh '$GITHUB_SHA' '${API_URL#https://}'"
+            "set -eu; mkdir -p ~/f1-insight/$GITHUB_SHA; cd ~/f1-insight/$GITHUB_SHA; tar xf -; sh ops/deploy.sh '$GITHUB_SHA' '${API_URL#https://}' '$RELEASE_APK'"
           curl --retry 8 --retry-max-time 150 --retry-all-errors --connect-timeout 8 -fsS "$API_URL/api/health"
           python3 ops/check.py "$API_URL" --revision "$GITHUB_SHA"
+          if [ "$RELEASE_APK" = "true" ]; then
+            curl --retry 8 --retry-max-time 150 --retry-all-errors --connect-timeout 8 -fsS "$API_URL/download/f1-insight.apk" -o "$RUNNER_TEMP/downloaded.apk"
+            cmp "$RUNNER_TEMP/apk/f1-insight.apk" "$RUNNER_TEMP/downloaded.apk"
+          fi

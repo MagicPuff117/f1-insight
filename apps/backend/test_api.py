@@ -110,6 +110,19 @@ class AccountsAPI(unittest.TestCase):
             db.execute("UPDATE proposals SET expires=0")
         self.assertEqual(decide(a,token).status_code,409)
 
+    def test_saved_comparison_restores_view_and_selection(self):
+        self.register(self.client)
+        selection=dict(self.pair,view="strategy",round=23,laps=[36,36])
+        proposal=self.client.post("/api/comparisons/propose",json=selection).json()
+        self.assertEqual(proposal["after"]["view"],"strategy")
+        self.assertTrue(self.client.post("/api/comparisons/decide",json=dict(
+            token=proposal["token"],confirm=True)).json()["saved"])
+        saved=self.client.get("/api/comparisons").json()[0]
+        self.assertEqual({key:saved[key] for key in ("view","season","round","drivers","laps")},
+                         dict(view="strategy",season=2026,round=23,drivers=["ANT","VER"],laps=[36,36]))
+        self.assertEqual(self.client.post("/api/comparisons/propose",json=self.pair|dict(
+            view="unknown")).status_code,422)
+
     @patch("apps.backend.main.reserve_call",return_value="test")
     @patch("apps.backend.main.httpx.post")
     def test_agent_owner_and_explicit_confirmation(self, post, reserve):
@@ -121,7 +134,8 @@ class AccountsAPI(unittest.TestCase):
             post.return_value=httpx.Response(200,request=httpx.Request("POST","https://example.invalid"),
                 json={"choices":[{"message":{"tool_calls":[call]}}]})
             return client.post("/api/chat",json=self.pair|dict(question=question,public=True,**kw)).json()
-        result=ask("save_comparison","VER","Сохрани эту пару")
+        result=ask("save_comparison","VER","Сохрани эту пару",view="drivers")
+        self.assertEqual(result["steps"][0]["proposal"]["after"]["view"],"drivers")
         self.assertEqual(client.get("/api/comparisons").json(),[])
         token=result["steps"][0]["proposal"]["token"]
         client.post("/api/comparisons/decide",json=dict(token=token,confirm=True))
@@ -206,6 +220,8 @@ class ChatAPI(AuthenticatedTest):
             self.assertEqual(result["status"],expected)
             self.assertNotIn("B99.99",result["answer"])
             self.assertEqual(result["steps"][0]["sources"][0]["page"],64)
+            self.assertEqual(result["steps"][0]["navigation"]["view"],"rules")
+            self.assertEqual(result["steps"][0]["navigation"]["ref"],"C5.2.10")
             sent=self.post.call_args.kwargs["json"]["messages"][-1]
             self.assertEqual(sent["role"],"tool")
             self.assertIn("8.5MJ",sent["content"])
@@ -218,6 +234,19 @@ class ChatAPI(AuthenticatedTest):
             self.assertIn("FIA",result["answer"])
             self.assertNotIn("OpenF1",result["answer"])
             self.post.assert_called_once()
+
+    def test_calendar_and_protocol_have_typed_navigation(self):
+        self.post.side_effect=[self.model("find_final_race"),
+            self.model("filter_results",round=23,position=1),self.model()]
+        result=self.client.post("/api/chat",json=self.body|dict(
+            question="Кто выиграл финальную гонку 2026 года?")).json()
+        self.assertEqual(result["status"],"ok")
+        first,second=result["steps"]
+        self.assertEqual(first["navigation"],dict(view="weekend",season=2026,round=23,drivers=[],laps=[]))
+        self.assertEqual(second["navigation"],dict(view="results",season=2026,round=23,session="R",
+                                                    position=1,drivers=[],laps=[]))
+        for step in (first,second):
+            self.assertNotIn("url",step["navigation"])
 
     @patch("apps.backend.telemetry.pace")
     def test_two_steps_web_and_android(self, pace):
@@ -233,6 +262,8 @@ class ChatAPI(AuthenticatedTest):
         self.assertEqual(replies[0]["status"],"ok")
         self.assertEqual(replies[0]["steps"],replies[1]["steps"])
         self.assertIn("1,177 с",replies[0]["steps"][1]["evidence"])
+        self.assertEqual(replies[0]["steps"][1]["navigation"],dict(
+            view="strategy",season=2026,round=23,drivers=["ANT","VER"],laps=[36,36]))
         self.assertEqual(main.run_calls,6)
         db=sqlite3.connect(main.metrics.database())
         self.addCleanup(db.close)
@@ -282,6 +313,11 @@ class API(AuthenticatedTest):
             agent.execute({"function": {"name": "filter_results",
                 "arguments": '{"season":2026,"position":1,"round":23,"url":"invalid"}'}}, "test")
         self.assertEqual(record.call_args.kwargs["error"], "invalid_arguments")
+
+    def test_driver_comparison_navigation_uses_structured_arguments(self):
+        pair=agent.DriverPair(season=2026,left="ANT",right="VER")
+        self.assertEqual(agent.navigation(pair,{}),dict(view="drivers",season=2026,
+                                                        drivers=["ANT","VER"],laps=[]))
 
     def test_race_number_and_speed(self):
         key, car, track = main.telemetry.entry(main.DATA, 2026, 23, "max_verstappen")

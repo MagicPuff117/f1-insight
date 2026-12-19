@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import {api,type Source} from '../../packages/api/client'
 import {Sources} from './Sources'
 
@@ -60,23 +60,29 @@ function Power(){
     <h2>{t('Предел ERS-K','ERS-K limit')} · {v} {t('км/ч','km/h')}</h2>
     <input type="range" min={200} max={360} aria-label={t('Скорость в км/ч','Speed in km/h')} value={v} onChange={e=>set(+e.target.value)}/>
     {[normal,attack].map((p,i)=><div key={i}>{i?'Overtake':t('Обычный режим','Normal mode')} · <b>{p} {t('кВт','kW')}</b>
-      <div className="points" style={{width:`${100*p/350}%`,background:i?'#46e1ca':'#ad9aff'}}/></div>)}
+      <div className="points" style={{width:`${100*p/350}%`,background:i?'var(--points-normal)':'var(--points-attack)'}}/></div>)}
     <small>{t('Базовые потолки по','Baseline limits under')} <a href={pdf(2)+'#page=64'} target="_blank" rel="noreferrer">C5.2.7–8 ↗</a>. {t('Без специальных ограничений участков и Low Grip. Это не замер мощности машины.','Excludes special sectors and Low Grip limits. Not measured car power.')}</small>
   </section>
 }
 
-export default function Rules(){
+export default function Rules({request}:{request?:{id:number;query?:string;ref?:string}}){
   const [q,set]=useState('')
   const [results,show]=useState<Source[]>()
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
-  async function search(){
-    if(!q.trim()||busy)return
+  async function search(query=q){
+    if(!query.trim()||busy)return
     wait(true);fail('');show(undefined)
-    try{show((await api.rules(q.trim())).sources)}
+    try{show((await api.rules(query.trim())).sources)}
     catch(e){fail((e as Error).message)}
     finally{wait(false)}
   }
+  useEffect(()=>{
+    if(!request)return
+    const query=request.query??request.ref??''
+    set(query);show(undefined);fail('')
+    if(query)void search(query)
+  },[request?.id])
   const found=topics.map(([title,ref,page,...body])=>({
     name:ru?title:english[ref][0],ref,page,text:ru?body:english[ref].slice(1)
   })).filter(item=>[item.name,item.ref,...item.text].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
@@ -93,7 +99,7 @@ export default function Rules(){
         {error&&<p>{error}</p>}
         {results&&(results.length?<Sources items={results}/>:<p>{t('Совпадений нет. Попробуйте номер статьи или английский термин.','No matches. Try an article number or an English term.')}</p>)}
       </div>
-      {found.map(({name,ref,page,text})=><details key={ref} className="rowRule">
+      {found.map(({name,ref,page,text})=><details key={`${ref}:${request?.ref===ref?request.id:0}`} className="rowRule" open={request?.ref===ref?true:undefined}>
         <summary>{name}</summary>
         {text.map(p=><p key={p}>{p}</p>)}
         {ref==='B2.1–B2.3' && <p>{t('Спринты 2026: 14 марта — Китай, 2 мая — Майами, 23 мая — Канада, 4 июля — Великобритания, 22 августа — Нидерланды, 10 октября — Сингапур.','2026 Sprints: 14 March China, 2 May Miami, 23 May Canada, 4 July Great Britain, 22 August Netherlands, 10 October Singapore.')}</p>}

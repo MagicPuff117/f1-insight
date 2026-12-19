@@ -1,13 +1,15 @@
-import {useEffect, useState, lazy, Suspense} from 'react'
+import {useCallback,useEffect,useRef,useState,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
-import {api, type Driver, type Season, type Analysis, type Team} from '../../packages/api/client'
+import {api,type Driver,type Season,type Analysis,type Team,type Session,type ChatContext,type ToolNavigation} from '../../packages/api/client'
 import './style.css'
 import './atlas.css'
+import './theme.css'
 import Atlas from './Atlas'
 import {city,fmt,gp,pad,person,ru,t,toggleLanguage,track} from './locale'
 import {Circuit} from './Circuit'
 import {Assistant} from './Assistant'
 import {Account} from './Account'
+import {Theme} from './Theme'
 
 const Weekend = lazy(()=>import('./Weekend'))
 const News = lazy(()=>import('./News').then(m=>({default:m.News})))
@@ -64,12 +66,12 @@ function Chart({drivers, calendar,round,select,open}: {drivers: Driver[], calend
       const x=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse()).x
       select(Math.max(0,Math.min(rounds.length-1,Math.round((x-10)/610*rounds.length)-1)))
     }}>
-      {[0,1,2,3,4].map(i => <path key={i} d={`M10 ${218-i*49}h610`} stroke="#34353e" strokeDasharray="5 5"/>)}
-      <path d={`M${x(round)} 10V220`} stroke="#727785"/>
+      {[0,1,2,3,4].map(i => <path key={i} d={`M10 ${218-i*49}h610`} stroke="var(--border)" strokeDasharray="5 5"/>)}
+      <path d={`M${x(round)} 10V220`} stroke="var(--border-strong)"/>
       {series.map((line,i) => <g key={i} stroke={colors[i]}>
         <polyline fill="none" strokeWidth="4" strokeLinejoin="round"
           points={(speed?'':'10,218 ')+line.flatMap((v,n) => Number.isFinite(v)?[`${x(n)},${y(v)}`]:[]).join(' ')}/>
-        {line.map((v,n)=>Number.isFinite(v)&&<circle key={n} cx={x(n)} cy={y(v)} r={n===round?7:2} strokeWidth="3" fill="#17181e"/>)}
+        {line.map((v,n)=>Number.isFinite(v)&&<circle key={n} cx={x(n)} cy={y(v)} r={n===round?7:2} strokeWidth="3" fill="var(--surface-raised)"/>)}
       </g>)}
     </svg>
     <input type="range" min="0" max={rounds.length-1} value={round} aria-label={t('Этап','Round')} onChange={e=>select(+e.target.value)}/>
@@ -102,11 +104,25 @@ function Constructors({teams,drivers}: {teams: Team[];drivers:Driver[]}) {
   </section>
 }
 
-function Dashboard({data, tab, go}: {data: Season; tab:number; go:(n:number)=>void}) {
+type NavigationRequest=ToolNavigation & {id:number}
+type RuleRequest={id:number;query?:string;ref?:string}
+const viewTabs={calendar:0,drivers:1,teams:2,news:3,weekend:4,results:4,telemetry:4,strategy:4,rules:5} as const
+const raceModes={weekend:0,results:1,telemetry:2,strategy:3} as const
+function pageTop(){
+  document.getElementById('page-content')?.scrollTo(0,0)
+  window.scrollTo(0,0)
+}
+
+function Dashboard({data,tab,go,onContext,navigation,consumeNavigation,ruleRequest}: {
+  data:Season;tab:number;go:(n:number)=>void;onContext:(context:ChatContext)=>void;
+  navigation?:NavigationRequest;consumeNavigation:(id:number)=>void;ruleRequest?:RuleRequest
+}) {
   const tabs = [t('Гонки','Races'),t('Пилоты','Drivers'),t('Команды','Teams'),t('Новости','News')]
   const [index,select]=useState(0)
   const [mode,view]=useState(0)
   const [laps,setLaps]=useState<number[]>([])
+  const [restoreLaps,setRestoreLaps]=useState<{id:number;laps:number[]}>()
+  const [protocol,setProtocol]=useState<{id:number;session?:Session['code'];position?:number}>()
   const race=data.calendar[index]
   const eligible=data.drivers.filter(d=>race.participants.includes(d.id))
   const [pair, update] = useState([0,1])
@@ -116,10 +132,35 @@ function Dashboard({data, tab, go}: {data: Season; tab:number; go:(n:number)=>vo
   const drivers = pair.map(i=>data.drivers[i])
   const colors=driverColors(drivers)
   const raceDrivers=[...new Set([...drivers.filter(d=>eligible.includes(d)),...eligible])].slice(0,2)
+  const contextView=(tab===4?(['weekend','results','telemetry','strategy'][mode]):(['calendar','drivers','teams','news','calendar','rules'][tab])) as ChatContext['view']
+  const contextDrivers=(tab===1?drivers:tab===4&&mode>=2?raceDrivers:[]).map(d=>d.code)
+  const contextLaps=tab===4&&mode>=2?laps:[]
+  useEffect(()=>onContext({season:tab===5?2026:data.year,view:contextView,round:tab===4?race.round:undefined,
+    drivers:contextDrivers,laps:contextLaps}),[onContext,tab,data.year,contextView,race.round,contextDrivers.join(),contextLaps.join()])
+  useEffect(()=>{
+    if(!navigation||(navigation.view!=='rules'&&navigation.season!==data.year))return
+    const target=navigation
+    if(target.round){
+      const selected=data.calendar.findIndex(r=>r.round===target.round)
+      if(selected>=0)select(selected)
+    }
+    if(target.drivers?.length===2){
+      const selected=target.drivers.map(code=>data.drivers.findIndex(d=>d.code===code))
+      if(selected.every(i=>i>=0))update(selected)
+    }
+    setLaps(target.laps??[])
+    setRestoreLaps(target.laps?.length===2?{id:target.id,laps:target.laps}:undefined)
+    setProtocol(target.view==='results'?{id:target.id,session:target.session,position:target.position}:undefined)
+    go(viewTabs[target.view])
+    if(target.view in raceModes)view(raceModes[target.view as keyof typeof raceModes])
+    consumeNavigation(target.id)
+    pageTop()
+  },[navigation,data,go,consumeNavigation])
   function open(part:number){
-    view(part);go(4);window.scrollTo(0,0)
+    setProtocol(undefined);view(part);go(4);pageTop()
   }
   function raceChoose(slot:number,id:string){
+    setRestoreLaps(undefined)
     const ids=raceDrivers.map(d=>d.id)
     if(ids[1-slot]===id)ids.reverse()
     else ids[slot]=id
@@ -127,6 +168,7 @@ function Dashboard({data, tab, go}: {data: Season; tab:number; go:(n:number)=>vo
     show(undefined);fail('')
   }
   function choose(i: number, index: number) {
+    setRestoreLaps(undefined)
     show(undefined); fail('')
     update(pair.map((p,n)=>n===i ? index : p===index ? pair[i] : p))
   }
@@ -137,9 +179,6 @@ function Dashboard({data, tab, go}: {data: Season; tab:number; go:(n:number)=>vo
     finally {wait(false)}
   }
   return <>
-    <Assistant context={{season:tab===5?2026:data.year,round:tab===4?race.round:undefined,
-      drivers:(tab===1?drivers:tab===4&&mode>=2?raceDrivers:[]).map(d=>d.code),
-      laps:tab===4&&mode>=2?laps:[]}}/>
     <nav className="tabs">{tabs.map((name,i)=><button key={name} onClick={()=>go(i)} aria-pressed={tab===i||tab===4&&i===0}>{name}</button>)}</nav>
     <div className="screen" key={tab}>
     {tab===4?<button className="back" onClick={()=>go(0)}>← {t('Все этапы','All rounds')}</button>:
@@ -147,17 +186,17 @@ function Dashboard({data, tab, go}: {data: Season; tab:number; go:(n:number)=>vo
     <h1>{[t('Календарь гонок','Race calendar'),t('Сравнение пилотов','Driver comparison'),t('Командный зачёт','Team standings'),t('Новости Формулы-1','Formula 1 news'),gp(race),t('Правила 2026','2026 rules')][tab]}<span>.</span></h1>
     <Suspense fallback={<p>{t('Загружаем раздел…','Loading…')}</p>}>
     {tab===0?<Atlas races={data.calendar} year={data.year} index={index} select={select} open={()=>open(0)}/>:
-    tab===5 ? <Rules/> : tab===4 ? <>
+    tab===5 ? <Rules request={ruleRequest}/> : tab===4 ? <>
       <section className="spotlight">
         <Circuit key={race.circuit} race={race}/>
         <div><div className="kicker">{t('ЭТАП','ROUND')} {pad(race.round)} · {fmt(race.date)} · {city(race)}</div>
           <h2>{track(race)}</h2><small>{race.length?`${race.length/1000} ${t('км','km')}`:'—'} · {t('Кругов','Laps')}: {race.laps??'—'}</small>
         </div>
-        <select aria-label={t('Этап','Round')} value={index} onChange={e=>select(+e.target.value)}>{data.calendar.map((r,i)=><option key={i} value={i}>{pad(r.round)} · {city(r)}</option>)}</select>
+        <select aria-label={t('Этап','Round')} value={index} onChange={e=>{setProtocol(undefined);select(+e.target.value)}}>{data.calendar.map((r,i)=><option key={i} value={i}>{pad(r.round)} · {city(r)}</option>)}</select>
       </section>
-      <nav className="sessions modes">{[t('Уикенд','Weekend'),t('Результаты','Results'),t('Телеметрия','Telemetry'),t('Стратегия','Strategy')].map((s,i)=><button key={i} aria-pressed={mode===i} onClick={()=>view(i)}>{s}</button>)}</nav>
-      {mode<2?<Weekend key={index+':'+mode} race={race} year={data.year} results={mode===1} compare={id=>{raceChoose(0,id);view(2)}}/>:
-        <Telemetry key={index} onLaps={setLaps} race={race} year={data.year} strategy={mode===3} drivers={raceDrivers} eligible={eligible} choose={raceChoose} colors={driverColors(raceDrivers)}/>}
+      <nav className="sessions modes">{[t('Уикенд','Weekend'),t('Результаты','Results'),t('Телеметрия','Telemetry'),t('Стратегия','Strategy')].map((s,i)=><button key={i} aria-pressed={mode===i} onClick={()=>{setProtocol(undefined);view(i)}}>{s}</button>)}</nav>
+      {mode<2?<Weekend key={index+':'+mode} race={race} year={data.year} results={mode===1} focus={protocol} compare={id=>{raceChoose(0,id);view(2)}}/>:
+        <Telemetry key={index} onLaps={setLaps} restore={restoreLaps} race={race} year={data.year} strategy={mode===3} drivers={raceDrivers} eligible={eligible} choose={raceChoose} colors={driverColors(raceDrivers)}/>}
     </> :
     tab===3 ? <News/> : tab===2 ? <Constructors teams={data.teams} drivers={data.drivers}/> : <div className="grid">
       <div>
@@ -204,6 +243,11 @@ function App(){
   const [year, change] = useState<number>()
   const [data, set] = useState<Season>()
   const [error, fail] = useState(false)
+  const [page,setPage]=useState<ChatContext>({season:2026,view:'calendar',drivers:[],laps:[]})
+  const [navigation,setNavigation]=useState<NavigationRequest>()
+  const [ruleRequest,setRuleRequest]=useState<RuleRequest>()
+  const requestId=useRef(0)
+  const consumeNavigation=useCallback((id:number)=>setNavigation(current=>current?.id===id?undefined:current),[])
   useEffect(()=>{api.health().then(h=>{list(h.seasons); change(h.seasons[0])}).catch(()=>fail(true))},[])
   useEffect(()=>{
     if (!year) return
@@ -212,14 +256,39 @@ function App(){
     api.season(year).then(s=>active && set(s)).catch(()=>active && fail(true))
     return ()=>{active=false}
   },[year])
-  return <main>
+  function navigate(target:ToolNavigation){
+    const id=++requestId.current
+    if(target.view==='rules'){
+      setRuleRequest({id,query:target.query,ref:target.ref})
+      setPage({season:2026,view:'rules',drivers:[],laps:[]})
+      setNavigation(undefined);go(5);pageTop()
+      return
+    }
+    setRuleRequest(undefined)
+    setPage({season:target.season,view:target.view,round:target.round,drivers:target.drivers??[],laps:target.laps??[]})
+    setNavigation({...target,id})
+    change(target.season)
+  }
+  function selectSeason(season:number){
+    setNavigation(undefined);setRuleRequest(undefined)
+    setPage({season,view:'calendar',drivers:[],laps:[]})
+    change(season)
+    if(tab===4)go(0)
+  }
+  return <main className="appShell">
     <header><strong><span>///</span> F1 INSIGHT</strong><nav>
-      <button className="rulesLink" aria-pressed={tab===5} onClick={()=>go(5)}>☷ {t('Правила','Rules')} 2026</button>
+      <button className="rulesLink" aria-pressed={tab===5} onClick={()=>{setRuleRequest(undefined);go(5)}}>☷ {t('Правила','Rules')} 2026</button>
       <button onClick={toggleLanguage} aria-label={t('Switch to English','Переключить на русский')}>{t('EN','RU')}</button>
-      {tab!==3 && tab!==5 && <select aria-label={t('Сезон','Season')} value={year??''} onChange={e=>{change(+e.target.value);if(tab===4)go(0)}}>{years.map(n=>
+      {tab!==3 && tab!==5 && <select aria-label={t('Сезон','Season')} value={year??''} onChange={e=>selectSeason(+e.target.value)}>{years.map(n=>
       <option key={n}>{n}</option>)}</select>}</nav></header>
-    {error ? <button onClick={()=>location.reload()}>{t('Не удалось загрузить данные · Повторить','Could not load data · Retry')}</button>
-      : data ? <Dashboard key={data.year} data={data} tab={tab} go={go}/> : t('Загружаем чемпионат…','Loading championship…')}
+    <div className="workspace">
+      <div className="pageContent" id="page-content">
+        {error ? <button onClick={()=>location.reload()}>{t('Не удалось загрузить данные · Повторить','Could not load data · Retry')}</button>
+          : data ? <Dashboard key={data.year} data={data} tab={tab} go={go} onContext={setPage} navigation={navigation}
+            consumeNavigation={consumeNavigation} ruleRequest={ruleRequest}/> : t('Загружаем чемпионат…','Loading championship…')}
+      </div>
+      <Assistant context={page} onNavigate={navigate}/>
+    </div>
   </main>
 }
-createRoot(document.getElementById('root')!).render(<Account><App/></Account>)
+createRoot(document.getElementById('root')!).render(<Theme><Account><App/></Account></Theme>)

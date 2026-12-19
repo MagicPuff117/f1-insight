@@ -1,5 +1,20 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101115"><title>F1 Insight</title>
-</head><body style="margin:0;background:#101115"><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>
+<meta name="theme-color" content="#f2f4f7"><title>F1 Insight</title>
+<script>
+  (function(){
+    try{
+      var key='f1-theme';
+      var saved=localStorage.getItem(key);
+      var mq=window.matchMedia('(prefers-color-scheme: dark)');
+      var dark=(saved==='dark')||(saved!=='light'&&mq.matches);
+      var h=document.documentElement;
+      h.dataset.theme=dark?'dark':'light';
+      h.style.colorScheme=dark?'dark':'light';
+      var m=document.querySelector('meta[name="theme-color"]');
+      if(m)m.content=dark?'#101115':'#f2f4f7';
+    }catch(e){}
+  })();
+</script>
+</head><body style="margin:0"><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>

@@ -1,12 +1,12 @@
-.account section{width:min(420px,100%);margin:clamp(20px,8vh,95px) auto;background:linear-gradient(145deg,#2c1e23,#191a20 60%)}
+.account section{width:min(420px,100%);margin:clamp(20px,8vh,95px) auto;background:linear-gradient(145deg,var(--surface-raised),var(--surface) 60%)}
 .account h1{font-size:36px}
 .account form{display:grid;gap:12px}
 .account label{font-size:15px;font-weight:bold}
-.account input:not([type=checkbox]){background:#121318;color:white;cursor:text;border:1px solid #444650;border-radius:9px;padding:13px;font-size:16px;margin:6px 0 0}
+.account input:not([type=checkbox]){background:var(--input-bg);color:var(--text);cursor:text;border:1px solid var(--input-border);border-radius:9px;padding:13px;font-size:16px;margin:6px 0 0}
 .account .remember{display:flex;align-items:center;font-weight:normal;gap:9px}
 .account .remember input{width:18px;height:18px}
-.account form button:first-of-type{background:#ff534c;color:#180807;font-size:16px}
-.account [role=alert]{color:#ffaaa6;margin:0}
+.account form button:first-of-type{background:var(--accent);color:var(--accent-ink);font-size:16px}
+.account [role=alert]{color:var(--accent);margin:0}
 .accountBar{display:flex;align-items:center;justify-content:flex-end;gap:12px;max-width:1370px;margin:auto;padding:10px clamp(16px,5vw,74px) 0}
 .accountBar button{padding:6px 10px}
 .accountBar small{overflow-wrap:anywhere}

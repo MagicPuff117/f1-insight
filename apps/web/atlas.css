@@ -1,16 +1,16 @@
-body{background:radial-gradient(ellipse at 75% -30%,#27232d,transparent 58%) fixed}
+body{background:var(--bg)}
 main{max-width:1370px;padding:0 clamp(16px,5vw,74px)}
 header{padding:18px 0;margin:0;border:0}
 header strong{font-size:25px;white-space:nowrap}
 header nav,.mapTools,.mapTools>div,.mapFoot,.spotlight,.rounds,.tabs{display:flex;align-items:center}
 header nav{gap:10px}
-header select,.spotlight select{padding:10px 12px;border:1px solid #383a43;border-radius:10px;width:auto;font:bold 14px Consolas,monospace}
-header button,.mapTools button,.month .legend button{background:#24262e}
-header .rulesLink,.back{background:none;color:#b5bac7}
+header select,.spotlight select{padding:10px 12px;border:1px solid var(--border-strong);border-radius:10px;width:auto;font:bold 14px Consolas,monospace}
+header button,.mapTools button,.month .legend button{background:var(--surface-raised)}
+header .rulesLink,.back{background:none;color:var(--muted)}
 .back{padding:4px 0 10px}
-.tabs{border-block:1px solid #303139;margin:0 0 32px;gap:32px}
-.tabs button,.tabs button[aria-pressed=true]{background:none;color:#9298aa;border-radius:0;font:600 16px Arial;padding:16px 3px;border-bottom:3px solid transparent}
-.tabs button[aria-pressed=true]{color:white;border-color:#ff4842}
+.tabs{border-block:1px solid var(--border);margin:0 0 32px;gap:32px}
+.tabs button,.tabs button[aria-pressed=true]{background:none;color:var(--muted);border-radius:0;font:600 16px Arial;padding:16px 3px;border-bottom:3px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--accent-ink);border-color:var(--accent)}
 button,select{transition:background .18s,color .18s,transform .18s}
 button:not(:disabled):active{transform:scale(.97)}
 button:focus-visible,select:focus-visible{outline:2px solid #46e1ca;outline-offset:2px}

@@ -1,7 +1,20 @@
-import {useEffect,useState,type ReactNode} from 'react'
+import {useContext,useEffect,useState,type ReactNode} from 'react'
 import {api} from '../../packages/api/client'
 import {t,toggleLanguage} from './locale'
+import {ThemeContext} from './Theme'
 import './account.css'
+
+function ThemeToggle(){
+  const {mode,setMode}=useContext(ThemeContext)
+  if(!mode)return null
+  return (
+    <select className="themeSelect" aria-label={t('Тема','Theme')} value={mode} onChange={e=>setMode(e.target.value as 'system'|'light'|'dark')}>
+      <option value="system">{t('Системная','System')}</option>
+      <option value="light">{t('Светлая','Light')}</option>
+      <option value="dark">{t('Тёмная','Dark')}</option>
+    </select>
+  )
+}
 
 export function Account({children}:{children:ReactNode}){
   const [user,setUser]=useState<string|null>()
@@ -46,6 +59,7 @@ export function Account({children}:{children:ReactNode}){
   if(user===undefined)return <main>{t('Проверяем вход…','Checking session…')}</main>
   if(user)return <>
     <div className="accountBar"><small>{user}</small>
+      <ThemeToggle />
       <button disabled={busy} onClick={logout}>{t('Выйти','Sign out')}</button>
       {error&&<small role="alert">{error}</small>}
     </div>
@@ -70,6 +84,7 @@ export function Account({children}:{children:ReactNode}){
           <label>{t('Повторите пароль','Repeat password')}<input required type="password" autoComplete="new-password" name="confirmation"/></label>
         </>}
         <label className="remember"><input type="checkbox" name="remember" defaultChecked/>{t('Запомнить меня на 30 дней','Remember me for 30 days')}</label>
+        <ThemeToggle />
         {error&&<p role="alert">{error}</p>}
         <button disabled={busy}>{busy?'…':register?t('Создать аккаунт','Create account'):t('Войти','Sign in')} →</button>
         <button type="button" disabled={busy} onClick={()=>{fail('');switchMode(!register)}}>

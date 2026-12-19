@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {api, type Race, type Session} from '../../packages/api/client'
 
 import {locale,person,t,ru} from './locale'
@@ -6,8 +6,10 @@ const labels = {FP1:'FP1', FP2:'FP2', FP3:'FP3', SQ:t('Спринт-квал.','
 const names = {...labels, FP1:t('Тренировка 1','Practice 1'), FP2:t('Тренировка 2','Practice 2'), FP3:t('Тренировка 3','Practice 3'), SQ:t('Квалификация к спринту','Sprint qualifying')}
 const status:Record<string,string>={'Retired':'Сход','Did not start':'Не стартовал','Finished':'Финиш','Disqualified':'Дисквалификация','Lapped':'Отставание на круг и более'}
 
-function SessionResults({session:s,compare,race}: {session:Session;compare:(id:string)=>void;race:Race}) {
+function SessionResults({session:s,compare,race,focusPosition}: {session:Session;compare:(id:string)=>void;race:Race;focusPosition?:number}) {
   const [pilot, setPilot] = useState('')
+  const focusRow=useRef<HTMLDivElement>(null)
+  useEffect(()=>{focusRow.current?.scrollIntoView({block:'center'})},[focusPosition,s.code])
   const weather = s.weather
   const qualifying = s.code==='Q' || s.code==='SQ'
   const practice = s.code.startsWith('FP')
@@ -30,7 +32,8 @@ function SessionResults({session:s,compare,race}: {session:Session;compare:(id:s
       : <small>{t('Лучшее время недоступно','Best time unavailable')}</small>}
     {!s.rows.length ? <p>{t('Протокол пока недоступен.','Results unavailable.')}</p> : <>
       <input type="search" value={pilot} onChange={e=>setPilot(e.target.value)} placeholder={t('Пилот или команда','Driver or team')} aria-label={t('Поиск в протоколе','Search results')}/>
-      {filtered.map((r,i)=><div className="protocol" key={i}>
+      {filtered.map((r,i)=><div className={`protocol${String(r.position)===String(focusPosition??'')?' focused':''}`} key={i}
+        ref={String(r.position)===String(focusPosition??'')?focusRow:undefined}>
         <div><small>{r.position ?? '—'}</small><b>{person(r.driver)}</b><small>{r.team}</small>
           {s.code==='R' && r.driverId && race.participants.includes(r.driverId) && <button onClick={()=>{compare(r.driverId!);window.scrollTo(0,0)}}>{t('Сравнить','Compare')} →</button>}</div>
         {qualifying ? <div className="splits">{[0,1,2].map(n=><div key={n}><small>{s.code}{n+1}</small>{r.times?.[n] ?? '—'}</div>)}</div>
@@ -47,11 +50,13 @@ function SessionResults({session:s,compare,race}: {session:Session;compare:(id:s
   </>
 }
 
-export default function Weekend({race,year,results,compare}: {race:Race;year:number;results:boolean;compare:(id:string)=>void}) {
+export default function Weekend({race,year,results,compare,focus}: {race:Race;year:number;results:boolean;compare:(id:string)=>void;
+  focus?:{id:number;session?:Session['code'];position?:number}}) {
   const [sessions, set] = useState<Session[]>([])
   const [code, pick] = useState(results?'R':'FP1')
   const [failure, fail] = useState(false)
   const [retry, again] = useState(0)
+  useEffect(()=>{if(focus?.session)pick(focus.session)},[focus?.id])
   useEffect(()=>{
     let active = true
     fail(false)
@@ -63,6 +68,6 @@ export default function Weekend({race,year,results,compare}: {race:Race;year:num
     <nav className="sessions">{sessions.filter(s=>results?['Q','SQ','S','R'].includes(s.code):true).map(s=>
       <button key={s.code} aria-pressed={current===s} onClick={()=>pick(s.code)}>{labels[s.code]} · {s.start.slice(5,10).split('-').reverse().join('.')}</button>)}</nav>
     {failure ? <button onClick={()=>again(retry+1)}>{t('Загрузить ещё раз','Retry')}</button> :
-      current ? <SessionResults key={current.code} session={current} compare={compare} race={race}/> : t('Загружаем протокол…','Loading results…')}
+      current ? <SessionResults key={current.code} session={current} compare={compare} race={race} focusPosition={current.code===focus?.session?focus.position:undefined}/> : t('Загружаем протокол…','Loading results…')}
   </section>
 }

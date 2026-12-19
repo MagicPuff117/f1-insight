@@ -27,7 +27,9 @@ services:
     ports: ["80:80", "443:443"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DOWNLOAD_DIR:-downloads}:/srv/downloads:ro
       - certificates:/data
 volumes:
   certificates:
+  downloads:
   state:

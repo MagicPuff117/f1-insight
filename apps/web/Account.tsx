@@ -4,6 +4,29 @@ import {t,toggleLanguage} from './locale'
 import {ThemeContext} from './Theme'
 import './account.css'
 
+function AndroidDownload(){
+  const {Capacitor}=window as Window & {Capacitor?:{isNativePlatform?:()=>boolean}}
+  if(Capacitor?.isNativePlatform?.())return null
+  const label=t('Скачать приложение для Android (APK)','Download the Android app (APK)')
+  const origin=['localhost','127.0.0.1'].includes(location.hostname)?'https://f1insight.mooo.com':''
+  return <a className="apkDownload" href={`${origin}/download/f1-insight.apk`}
+    download="f1-insight.apk" aria-label={label} title={label}>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>
+    </svg>
+    <b>{t('Скачать','Download')}</b> APK
+  </a>
+}
+
+export function HomeLink({onHome}:{onHome:()=>void}){
+  return <a className="homeLink" href="/" aria-label={t('F1 Insight — на главную','F1 Insight — home')}
+    onClick={e=>{
+      if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+      e.preventDefault()
+      onHome()
+    }}><strong><span>///</span> F1 INSIGHT</strong></a>
+}
+
 function ThemeToggle(){
   const {mode,setMode}=useContext(ThemeContext)
   if(!mode)return null
@@ -58,7 +81,7 @@ export function Account({children}:{children:ReactNode}){
   }
   if(user===undefined)return <main>{t('Проверяем вход…','Checking session…')}</main>
   if(user)return <>
-    <div className="accountBar"><small>{user}</small>
+    <div className="accountBar"><AndroidDownload/><small>{user}</small>
       <ThemeToggle />
       <button disabled={busy} onClick={logout}>{t('Выйти','Sign out')}</button>
       {error&&<small role="alert">{error}</small>}
@@ -66,7 +89,9 @@ export function Account({children}:{children:ReactNode}){
     {children}
   </>
   return <main className="account">
-    <header><strong><span>///</span> F1 INSIGHT</strong><button onClick={toggleLanguage}>{t('EN','RU')}</button></header>
+    <header><HomeLink onHome={()=>{fail('');switchMode(false);document.querySelector('.account')?.scrollTo(0,0)}}/><nav>
+      <AndroidDownload/><button onClick={toggleLanguage}>{t('EN','RU')}</button>
+    </nav></header>
     <section>
       <div className="kicker">{t('ЛИЧНЫЙ КАБИНЕТ','ACCOUNT')}</div>
       <h1>{register?t('Регистрация','Sign up'):t('Вход','Sign in')}<span>.</span></h1>

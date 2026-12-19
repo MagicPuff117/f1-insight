@@ -10,3 +10,13 @@
 .accountBar{display:flex;align-items:center;justify-content:flex-end;gap:12px;max-width:1370px;margin:auto;padding:10px clamp(16px,5vw,74px) 0}
 .accountBar button{padding:6px 10px}
 .accountBar small{overflow-wrap:anywhere}
+.apkDownload{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;min-height:34px;padding:0 10px;border-radius:8px;font:bold 13px Arial,sans-serif;text-decoration:none;white-space:nowrap;color:var(--text);background:var(--surface-raised)}
+.apkDownload svg{width:16px;height:16px;margin:0;color:var(--accent)}
+.apkDownload:hover,.apkDownload:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.accountBar .apkDownload{margin-right:auto}
+@media(max-width:540px){
+  .accountBar{gap:6px;padding-inline:10px}
+  .apkDownload{padding:0 6px}
+  .accountBar .apkDownload b{display:none}
+}
+@media(max-width:365px){.account .apkDownload b{display:none}}

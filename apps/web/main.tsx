@@ -8,7 +8,7 @@ import Atlas from './Atlas'
 import {city,fmt,gp,pad,person,ru,t,toggleLanguage,track} from './locale'
 import {Circuit} from './Circuit'
 import {Assistant} from './Assistant'
-import {Account} from './Account'
+import {Account,HomeLink} from './Account'
 import {Theme} from './Theme'
 
 const Weekend = lazy(()=>import('./Weekend'))
@@ -276,7 +276,9 @@ function App(){
     if(tab===4)go(0)
   }
   return <main className="appShell">
-    <header><strong><span>///</span> F1 INSIGHT</strong><nav>
+    <header><HomeLink onHome={()=>{
+      setNavigation(undefined);setRuleRequest(undefined);go(0);pageTop()
+    }}/><nav>
       <button className="rulesLink" aria-pressed={tab===5} onClick={()=>{setRuleRequest(undefined);go(5)}}>☷ {t('Правила','Rules')} 2026</button>
       <button onClick={toggleLanguage} aria-label={t('Switch to English','Переключить на русский')}>{t('EN','RU')}</button>
       {tab!==3 && tab!==5 && <select aria-label={t('Сезон','Season')} value={year??''} onChange={e=>selectSeason(+e.target.value)}>{years.map(n=>

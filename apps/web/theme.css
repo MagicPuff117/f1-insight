@@ -158,7 +158,7 @@ input[type="search"], .filters select { background: var(--input-bg); border-colo
 button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent-ink); }
 
 svg text { fill: var(--text-2); }
-svg line { stroke: var(--border); }
+svg:not(.circuit) line { stroke: var(--border); }
 
 /* The rules below genuinely differ between the themes, so they stay
    [data-theme] scoped. The light side is the :root default above. */

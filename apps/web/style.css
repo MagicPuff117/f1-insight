@@ -17,6 +17,9 @@ main{max-width:1180px;margin:auto;padding:0 4%}
 header,.row,.driver,.legend{display:flex;align-items:center;justify-content:space-between}
 header{padding:22px 0;border-bottom:1px solid var(--border);margin-bottom:42px}
 header strong{font:bold italic 22px Arial;letter-spacing:-.8px}
+header .homeLink{display:inline-flex;align-items:center;min-height:40px;color:inherit;text-decoration:none}
+header .homeLink:hover strong{color:var(--accent)}
+header .homeLink:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 span,.kicker{color:#ff534c}
 .kicker,small,button,.legend{font:bold 13px Consolas,monospace}
 .kicker{letter-spacing:1.6px}

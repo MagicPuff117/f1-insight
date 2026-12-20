@@ -1,5 +1,15 @@
 # F1 Insight · 20.12.2026 · День 35
 
+`main` / `cf1ef12`: [Actions №12](https://github.com/MagicPuff117/f1-insight/actions/runs/50661821100)
+успешен, `ops/check.py` подтвердил SHA, веб, API, Android CORS и FIA.
+GigaChat 4 708B реализовал общую шахматную линию старта/финиша для
+Circuit и Ghost Race. Привязка к стыку концов схемы, отдельной геодезической
+координаты отсечки нет. Геометрия проверена на 26 схемах. `npm.cmd run build`
+и `npm.cmd run mobile` прошли. `python -X utf8 ../day35-video/work/checkstripe.py`
+проверил Яс-Марину в Chromium (RU 1500×1050 и EN 390×844): старт, движение,
+финиш, клик в телеметрии; кадры `../day35-video/work/{start,mid,trace}-{ru,en}.png`.
+Остались публикация владельцем, проверка релиза и физического Android.
+
 `main` / `63229c0`: после публикации GitHub Actions завершился ошибкой
 чтения JS за 12 с, до сравнения APK с артефактом CI. Все шесть контейнеров
 работают. `ops/check.py https://f1insight.mooo.com --revision (git rev-parse HEAD)`

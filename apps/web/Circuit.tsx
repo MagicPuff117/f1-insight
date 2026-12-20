@@ -1,6 +1,7 @@
 import {useEffect,useState,useMemo} from 'react'
 import type {Race, Trace} from '../../packages/api/client'
 import {t,track} from './locale'
+import {StartFinish} from './StartFinish'
 
 type Shape={year:number;source:string;points:[number,number][]}
 const cache=new Map<string,Shape>()
@@ -39,6 +40,7 @@ export function Circuit({race,traces,colors,m,move}:{race:Race;traces?:Trace[];c
     <title>{track(race)} · {shape.source} {shape.year}</title>
     <polyline className="outline" points={points.join(' ')} pathLength="1" strokeLinejoin="round" fill="none" stroke="#e0e5ef" strokeWidth="9"/>
     {segments}
-    <circle cx={marker[0]} cy={marker[1]} r="13" fill="#ff413c" stroke="white" strokeWidth="4"/>
+    <StartFinish points={points}/>
+    {move!==undefined && <circle cx={marker[0]} cy={marker[1]} r="13" fill="#ff413c" stroke="white" strokeWidth="4"/>}
   </svg>
 }

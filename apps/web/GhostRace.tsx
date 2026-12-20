@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {api,type Race,type Driver,type Lap,type Trace} from '../../packages/api/client'
 import {t,track,ru} from './locale'
+import {StartFinish} from './StartFinish'
 import './ghost.css'
 
 type Props={race:Race;year:number;drivers:Driver[];colors:string[];laps:Lap[];traces:Trace[];length:number}
@@ -126,6 +127,7 @@ export default function GhostRace({race,year,drivers,colors,laps,traces,length}:
             fill="none" strokeWidth={i?5:12} strokeLinecap="round" strokeLinejoin="round"
             strokeDasharray={`${trail} 2`} strokeDashoffset={trail-progress}/>
         })}
+        <StartFinish points={points}/>
         {cars.map((car,i)=>{
           const [x,y]=position(car.m)
           const dy=i?34:-34

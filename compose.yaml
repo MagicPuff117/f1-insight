@@ -20,7 +20,14 @@ services:
       APP_REVISION: ${APP_REVISION:-local}
       F1_BEHIND_CADDY: "1"
       GIGACHAT4_API_KEY: ${GIGACHAT4_API_KEY:-}
-      AI_HOURLY_LIMIT: ${AI_HOURLY_LIMIT:-10}
+      AI_HOURLY_LIMIT: ${AI_HOURLY_LIMIT:-0}
+      AI_USER_CALLS_HOUR: ${AI_USER_CALLS_HOUR:-0}
+      AI_USER_TOKENS_HOUR: ${AI_USER_TOKENS_HOUR:-0}
+      AI_CONCURRENCY: ${AI_CONCURRENCY:-1}
+      AI_QUEUE_SIZE: ${AI_QUEUE_SIZE:-8}
+      AI_QUEUE_TIMEOUT: ${AI_QUEUE_TIMEOUT:-10}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-1}
+      AI_TIMEOUT: ${AI_TIMEOUT:-30}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
       interval: 10s

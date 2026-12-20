@@ -1,0 +1,8 @@
+{"mode": "mock", "model": "GigaChat-4-37B-A4B", "utc": "2026-12-20T17:10:42.700210+00:00"}
+{"case": "2026", "elapsed_ms": 128.1, "status": [200], "events": 1, "calls": 1, "cache": 0, "joined": 0, "peak": 1, "prompt_bytes": 1429}
+{"case": "2025", "elapsed_ms": 109.33, "status": [200], "events": 1, "calls": 1, "cache": 0, "joined": 0, "peak": 1, "prompt_bytes": 1339}
+{"case": "translation", "elapsed_ms": 109.08, "status": [200], "events": 1, "calls": 1, "cache": 0, "joined": 0, "peak": 1, "prompt_bytes": 541}
+{"case": "news", "elapsed_ms": 109.19, "status": [200], "events": 1, "calls": 1, "cache": 0, "joined": 0, "peak": 1, "prompt_bytes": 1116}
+{"case": "warm", "elapsed_ms": 63.18, "status": [200, 200, 200, 200], "events": 4, "calls": 0, "cache": 4, "joined": 0, "peak": 0, "prompt_bytes": 0}
+{"case": "duplicates", "elapsed_ms": 185.83, "status": [200, 200, 200, 200, 200, 200], "events": 6, "calls": 1, "cache": 0, "joined": 5, "peak": 1, "prompt_bytes": 1429}
+{"case": "different", "elapsed_ms": 439.49, "status": [200, 200, 200, 200], "events": 4, "calls": 4, "cache": 0, "joined": 0, "peak": 1, "prompt_bytes": 4425}

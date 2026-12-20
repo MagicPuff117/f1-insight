@@ -25,6 +25,10 @@ REQUIRED_METRICS = {
     "f1_duration_seconds_count",
     "f1_duration_seconds_bucket",
     "f1_metrics_available",
+    "f1_queue_active",
+    "f1_queue_waiting",
+    "f1_queue_rejected_total",
+    "f1_queue_timeouts_total",
 }
 REQUIRED_JOBS = {"f1-app", "prometheus", "node-exporter", "grafana"}
 MONITORED_SERVICES = {"observer", "prometheus", "node-exporter", "grafana"}
@@ -51,6 +55,38 @@ def targets(panels):
     for panel in panels:
         yield from panel.get("targets", [])
         yield from targets(panel.get("panels", []))
+
+
+def validate_dashboard():
+    dashboard = json.loads(DASHBOARD.read_text(encoding="utf-8"))
+    require(dashboard.get("uid") == "f1-insight", "Неверный UID dashboard")
+    require("F1 Insight" in dashboard.get("title", ""), "Dashboard должен называться F1 Insight")
+    dashboard_text = json.dumps(dashboard, ensure_ascii=False)
+    for metric in REQUIRED_METRICS:
+        require(metric in dashboard_text, f"В dashboard отсутствует {metric}")
+    for target in targets(dashboard.get("panels", [])):
+        expression = target.get("expr", "")
+        if "f1_" not in expression:
+            continue
+        require('job="f1-app"' in expression,
+                f"Запрос метрик приложения должен использовать только job=f1-app: {expression}")
+        if "f1_metrics_available" in expression:
+            continue
+        if "f1_queue_" in expression:
+            require("operation" not in expression,
+                    f"У метрик очереди не должно быть метки operation: {expression}")
+            continue
+        if 'operation!="observer"' not in expression:
+            require('operation="observer"' in expression,
+                    f"Запрос не отделяет operation=observer: {expression}")
+
+    prometheus_text = (ROOT / "ops/monitoring/prometheus.yml").read_text(encoding="utf-8")
+    for job in REQUIRED_JOBS:
+        require(f"job_name: {job}" in prometheus_text, f"В Prometheus отсутствует job {job}")
+    datasource = (ROOT / "ops/monitoring/grafana/provisioning/datasources/prometheus.yml").read_text(encoding="utf-8")
+    require("url: http://prometheus:9090" in datasource and "uid: prometheus" in datasource,
+            "Datasource Prometheus provisioned неверно")
+    return dashboard
 
 
 def validate_static():
@@ -137,29 +173,7 @@ def validate_static():
                 if volume.get("type") == "bind"),
             "Provisioning Grafana должен монтироваться read-only")
 
-    dashboard = json.loads(DASHBOARD.read_text(encoding="utf-8"))
-    require(dashboard.get("uid") == "f1-insight", "Неверный UID dashboard")
-    require("F1 Insight" in dashboard.get("title", ""), "Dashboard должен называться F1 Insight")
-    dashboard_text = json.dumps(dashboard, ensure_ascii=False)
-    for metric in REQUIRED_METRICS:
-        require(metric in dashboard_text, f"В dashboard отсутствует {metric}")
-    for target in targets(dashboard.get("panels", [])):
-        expression = target.get("expr", "")
-        if "f1_" not in expression or "f1_metrics_available" in expression:
-            continue
-        if 'operation!="observer"' in expression:
-            require('job="f1-app"' in expression,
-                    f"Запрос приложения должен исключать дубли observer job: {expression}")
-        else:
-            require('operation="observer"' in expression and 'job="f1-app"' in expression,
-                    f"Запрос не отделяет operation=observer: {expression}")
-
-    prometheus_text = (ROOT / "ops/monitoring/prometheus.yml").read_text(encoding="utf-8")
-    for job in REQUIRED_JOBS:
-        require(f"job_name: {job}" in prometheus_text, f"В Prometheus отсутствует job {job}")
-    datasource = (ROOT / "ops/monitoring/grafana/provisioning/datasources/prometheus.yml").read_text(encoding="utf-8")
-    require("url: http://prometheus:9090" in datasource and "uid: prometheus" in datasource,
-            "Datasource Prometheus provisioned неверно")
+    validate_dashboard()
     print("Static monitoring validation: OK")
 
 
@@ -239,6 +253,9 @@ def runtime_validation():
         return response["data"]["result"]
 
     queries = list(targets(dashboard["dashboard"]["panels"]))
+    for metric in sorted(REQUIRED_METRICS):
+        if metric.startswith("f1_queue_"):
+            require(len(query_samples(metric + '{job="f1-app"}')) == 1, "Нет данных очереди: " + metric)
     for target in queries:
         expr = target["expr"].replace("$__rate_interval", "2m").replace("$__range", "1h")
         query_samples(expr)

@@ -12,6 +12,9 @@
     handle /download/* {
         respond 404
     }
+    handle /internal/* {
+        respond 404
+    }
     handle {
         header /api/* Cache-Control "no-store"
         header / Cache-Control "no-cache"

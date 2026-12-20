@@ -13,7 +13,8 @@ TOOLS = {
     "find_final_race", "filter_results", "compare_drivers", "compare_laps", "search_rules",
     "save_comparison", "update_comparison",
 }
-OPERATIONS = {"model": GENERATIONS | {"assistant", "observer"}, "tool": TOOLS, "cache": GENERATIONS}
+OPERATIONS = {"model": GENERATIONS | {"assistant", "observer"}, "tool": TOOLS,
+              "cache": GENERATIONS, "joined": GENERATIONS}
 
 
 def render():

@@ -33,7 +33,18 @@ def health():
 
 @app.get("/metrics")
 def scrape():
-    return Response(exporter.render(), media_type="text/plain; version=0.0.4")
+    text = exporter.render()
+    try:
+        response = httpx.get("http://app:8000/internal/queue", timeout=1, trust_env=False)
+        response.raise_for_status()
+        queue = response.json()
+        for field in ("active", "waiting", "rejected", "timeouts"):
+            counter = field in ("rejected", "timeouts")
+            name = "f1_queue_" + field + ("_total" if counter else "")
+            text += f"# TYPE {name} {'counter' if counter else 'gauge'}\n{name} {int(queue[field])}\n"
+    except (httpx.HTTPError, LookupError, TypeError, ValueError):
+        pass  # Недоступная очередь не должна обнулять остальные метрики.
+    return Response(text, media_type="text/plain; version=0.0.4")
 
 
 @app.get("/report")
@@ -149,7 +160,8 @@ def overview(data):
         f"Токены вход/выход: {model['input_tokens']} / {model['output_tokens']}. Без полного usage: {model['missing_usage']}.",
         f"P95 модели: {model['p95_ms'] if model['p95_ms'] is not None else 'н/д'} мс.",
         f"Инструменты: {tool['calls']} выз., ошибок {tool['errors']}/{tool['calls']}.",
-        f"Кеш: {data['cache']['calls']}. Наблюдатель отдельно: {data['observer']['calls']} выз.",
+        f"Кеш: {data['cache']['calls']}. Объединено: {data['joined']['calls']}. "
+        f"Наблюдатель отдельно: {data['observer']['calls']} выз.",
     ])
 
 

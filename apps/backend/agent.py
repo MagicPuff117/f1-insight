@@ -286,7 +286,7 @@ def answer(request):
 
     for step in range(3):
         try:
-            message = main.completion(main.reserve_call(), messages, "assistant", trace_id, tools=TOOLS)
+            message = main.provider_call(main.completion, messages, "assistant", trace_id, tools=TOOLS)
         except HTTPException as error:
             if not steps:
                 raise

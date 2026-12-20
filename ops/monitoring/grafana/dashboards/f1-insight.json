@@ -294,6 +294,82 @@
       "targets": [{"refId": "A", "expr": "process_resident_memory_bytes{job=~\"prometheus|grafana|node-exporter\"}", "legendFormat": "{{job}}"}],
       "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "bytes", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
       "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {"id": 30, "type": "row", "title": "Оптимизации · кеш, объединённые запросы и очередь", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 81}, "collapsed": false, "panels": []},
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Кеш и объединённые запросы",
+      "description": "Готовые ответы из TTL-кеша и результаты single-flight: оба типа переиспользуют работу без отдельного вызова провайдера.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 82},
+      "targets": [
+        {"refId": "A", "expr": "sum(rate(f1_events_total{job=\"f1-app\",kind=\"cache\",operation!=\"assistant\",operation!=\"observer\"}[$__rate_interval]))", "legendFormat": "Кеш"},
+        {"refId": "B", "expr": "sum(rate(f1_events_total{job=\"f1-app\",kind=\"joined\",operation!=\"assistant\",operation!=\"observer\"}[$__rate_interval]))", "legendFormat": "Объединённые"}
+      ],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 14, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "ops", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "title": "Доля повторного использования",
+      "description": "(cache + joined) / (model + cache + joined) среди публичных генераций; assistant и observer исключены. При нулевом знаменателе значение отсутствует.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 82},
+      "targets": [{"refId": "A", "expr": "100 * sum(increase(f1_events_total{job=\"f1-app\",kind=~\"cache|joined\",operation!=\"assistant\",operation!=\"observer\"}[$__range])) / (sum(increase(f1_events_total{job=\"f1-app\",kind=~\"model|cache|joined\",operation!=\"assistant\",operation!=\"observer\"}[$__range])) > 0)", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "green"}, "decimals": 1, "max": 100, "min": 0, "noValue": "Нет публичных генераций", "unit": "percent", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value"}
+    },
+    {
+      "id": 33,
+      "type": "stat",
+      "title": "Итоговые токены на вызов провайдера",
+      "description": "Вход + выход за период, делённые на вызовы kind=model. Кеш и joined не вызывают провайдера; assistant и observer исключены. При нулевом знаменателе значение отсутствует.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 90},
+      "targets": [{"refId": "A", "expr": "sum(increase(f1_tokens_total{job=\"f1-app\",operation!=\"assistant\",operation!=\"observer\"}[$__range])) / (sum(increase(f1_events_total{job=\"f1-app\",kind=\"model\",operation!=\"assistant\",operation!=\"observer\"}[$__range])) > 0)", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "purple"}, "decimals": 1, "min": 0, "noValue": "Нет вызовов провайдера", "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "purple", "value": null}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value"}
+    },
+    {
+      "id": 34,
+      "type": "timeseries",
+      "title": "Динамика повторов публичных генераций",
+      "description": "Повторные попытки провайдера по operation; assistant и observer исключены.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 16, "x": 8, "y": 90},
+      "targets": [{"refId": "A", "expr": "sum by (operation) (increase(f1_retries_total{job=\"f1-app\",operation!=\"assistant\",operation!=\"observer\"}[$__rate_interval]))", "legendFormat": "{{operation}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 55, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}}, "decimals": 0, "min": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 35,
+      "type": "stat",
+      "title": "Очередь · активно и ожидает",
+      "description": "Текущее число активных и ожидающих запросов приложения.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 12, "x": 0, "y": 98},
+      "targets": [
+        {"refId": "A", "expr": "max(f1_queue_active{job=\"f1-app\"})", "legendFormat": "Активные", "instant": true, "range": false},
+        {"refId": "B", "expr": "max(f1_queue_waiting{job=\"f1-app\"})", "legendFormat": "Ожидают", "instant": true, "range": false}
+      ],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "decimals": 0, "min": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "center", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value"}
+    },
+    {
+      "id": 36,
+      "type": "stat",
+      "title": "Очередь · отказы и таймауты за период",
+      "description": "Число отклонённых запросов и истёкших ожиданий в очереди.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 12, "x": 12, "y": 98},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(f1_queue_rejected_total{job=\"f1-app\"}[$__range]))", "legendFormat": "Отклонено", "instant": true, "range": false},
+        {"refId": "B", "expr": "sum(increase(f1_queue_timeouts_total{job=\"f1-app\"}[$__range]))", "legendFormat": "Таймауты", "instant": true, "range": false}
+      ],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "decimals": 0, "min": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "center", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value"}
     }
   ],
   "refresh": "30s",

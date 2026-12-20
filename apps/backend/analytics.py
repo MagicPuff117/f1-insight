@@ -200,6 +200,7 @@ def _empty_report(start, end, available):
         "model": _empty_stats(),
         "tool": _empty_stats(),
         "cache": _empty_stats(),
+        "joined": _empty_stats(),
         "observer": _empty_stats(),
         "operations": [],
         "slowest": [],
@@ -272,6 +273,7 @@ def report(minutes: int, offset: int = 0) -> dict:
     result["model"] = _stats(model)
     result["tool"] = _stats(tool)
     result["cache"] = _stats(cache)
+    result["joined"] = _stats([e for e in window if e["kind"] == "joined"])
     result["observer"] = _stats(observer)
 
     grouped = {}

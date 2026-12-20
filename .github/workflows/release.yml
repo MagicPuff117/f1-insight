@@ -35,7 +35,7 @@ jobs:
       - name: Validate public HTTPS origin
         if: vars.API_URL != '' || vars.DEPLOY_ENABLED == 'true'
         run: python ops/check.py "$API_URL" --validate-only
-      - run: python -m unittest apps.backend.test_api apps.backend.test_analytics apps.backend.test_exporter apps.backend.test_observer
+      - run: python -m unittest apps.backend.test_api apps.backend.test_analytics apps.backend.test_exporter apps.backend.test_observer apps.backend.test_admission apps.backend.test_generation apps.backend.test_optimization
       - run: node --test ops/telegram/test.mjs
       - run: docker compose build app
       - run: docker compose up -d --no-build --wait --wait-timeout 180

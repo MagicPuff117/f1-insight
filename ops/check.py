@@ -1,9 +1,13 @@
 """Проверка API сайта и Android без учётных данных и обращения к модели."""
 
 import argparse
+import gzip
 import json
 import re
 import ssl
+from http.client import IncompleteRead
+from time import sleep
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
@@ -26,15 +30,31 @@ def check_apk(filename, origin):
     print("APK assets:", origin)
 
 
+def download(req, tls):
+    attempts = 3 if req.get_method() in ("GET", "OPTIONS") else 1
+    for attempt in range(1, attempts + 1):
+        try:
+            with urlopen(req, timeout=25, context=tls) as response:
+                require(response.url == req.full_url, "Unexpected redirect")
+                body = response.read()
+                if response.headers.get("Content-Encoding", "").lower() == "gzip":
+                    body = gzip.decompress(body)
+                return response.headers, body
+        except (URLError, TimeoutError, ConnectionResetError, IncompleteRead) as exc:
+            cause = exc.reason if isinstance(exc, URLError) else exc
+            if attempt == attempts or not isinstance(cause, (TimeoutError, ConnectionResetError, IncompleteRead)):
+                raise
+            print(f"{req.get_method()} {req.selector}: {type(cause).__name__}, retry {attempt}/{attempts-1}", flush=True)
+            sleep(2 * attempt)
+
+
 def check_server(origin, revision=None):
     android = "https://localhost"
     tls = ssl.create_default_context()
 
     def fetch(path, method="GET", headers=None, data=None):
-        req = Request(origin+path, method=method, headers=headers or {}, data=data)
-        with urlopen(req, timeout=12, context=tls) as response:
-            require(response.url == origin+path, "Unexpected redirect")
-            return response.headers, response.read()
+        req = Request(origin+path, method=method, headers={"Accept-Encoding":"gzip", **(headers or {})}, data=data)
+        return download(req, tls)
 
     def cors(headers):
         require(headers.get("Access-Control-Allow-Origin")==android and

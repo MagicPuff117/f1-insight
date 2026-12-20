@@ -30,6 +30,7 @@ jobs:
           unset password
           test "$(stat -c %a "$GRAFANA_ADMIN_PASSWORD_FILE")" = 600
       - run: pip install -r apps/backend/requirements.txt
+      - run: python -m unittest ops.test_check
       - name: Validate monitoring configuration
         run: python3 ops/monitoring/validate.py
       - name: Validate public HTTPS origin

@@ -158,6 +158,17 @@ def explain_rule(rule: Rule):
     return dict(analysis=answer, model=MODEL, refs=list(facts["rules"]), sources=hits)
 
 
+@app.post("/api/ghost/analysis", dependencies=private)
+def ghost_analysis(plan: LapPair):
+    if plan.season not in seasons():
+        raise HTTPException(404, "Сезон не найден")
+    facts = insights.race_facts(DATA, plan.model_copy(update={"sensors": False}), standings(plan.season))
+    sector = insights.ghost_sector(facts)
+    comment = generate(dict(ghost=sector, lang=plan.lang))
+    return dict(sector=sector, commentary=insights.ghost_comment(comment, sector, plan.lang),
+                model=MODEL)
+
+
 @app.post("/api/telemetry/analysis", dependencies=private)
 def analyze_laps(plan: LapPair):
     facts = insights.race_facts(DATA, plan, standings(plan.season))
@@ -301,7 +312,7 @@ def race_summary(race):
 
 
 def generate(facts):
-    operation = ("translation" if facts.get("translate") else "news" if "stories" in facts
+    operation = ("ghost" if "ghost" in facts else "translation" if facts.get("translate") else "news" if "stories" in facts
                  else facts["focus"] if "laps" in facts else "rules" if "rules" in facts else "compare")
     trace_id = uuid4().hex
     token = current_trace.set(trace_id)

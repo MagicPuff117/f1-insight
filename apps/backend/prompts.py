@@ -30,7 +30,17 @@ def messages(facts):
              else "You are a race engineer. Write in English. ")
     style += ("Только данные из JSON. Кратко, простым текстом, без догадок. " if ru else
               "Use only the supplied facts. Plain text, no speculation. ")
-    if "stories" in facts:
+    if "ghost" in facts:
+        data = facts["ghost"]
+        task = ("Два предложения без цифр и имён. gains — выигрыш быстрейшего пилота по секторам "
+                "в секундах, минус означает потерю. Опиши, как менялось преимущество и где оно "
+                "выросло сильнее всего. Не выдумывай причин, обгонов или позиции в гонке. "
+                "Назови сектор словом. При pit или differentLaps предупреди об ограничениях сравнения."
+                if ru else "Two sentences without digits or names. Gains are the faster driver's "
+                "sector advantages in seconds; negative means lost time. Explain how the gap changed "
+                "and where it grew most. Do not infer causes, overtakes or race positions. Spell out "
+                "the sector in words. Flag comparability issues if pit or differentLaps is true.")
+    elif "stories" in facts:
         translate = facts.get("translate")
         fields = ("title", "excerpt") if translate else ("source", "date", "title", "excerpt")
         data = {"stories": [{k: row[k] for k in fields if k in row} for row in facts["stories"]]}

@@ -1,4 +1,41 @@
+# F1 Insight · 20.12.2026 · День 35
+
+База `main` / `910a4d5`. [Ghost Race](docs/day35.md): быстрый запуск
+с календаря 2026 и выбор произвольной пары в телеметрии. Исторический
+снимок `apps/backend/data/ghost-11436.json`, 650 замеров. Добавлены
+временные отметки, перемотка, скорость 1–8×, развёрнутый просмотр,
+секторы и `POST /api/ghost/analysis`. На круге 36 VER выиграл у ANT
+1,177 с, на S3 — 0,866 с.
+
+`npm.cmd run build` и `npm.cmd run mobile` с `VITE_API_URL=https://f1insight.mooo.com`
+прошли, Capacitor sync выполнен. Полный набор Python из [дня 34](docs/day34.md)
+— 107 OK, `node --test ops/telegram/test.mjs` — 3 OK. Скрипты в
+`../day35-video/work/`: `python -X utf8 smoke.py` проверил RU/EN в Chromium
+1500×1050 и 390×844, запуск, паузу, S3, финиш, диалог. Через `live.py`
+использованы 2 из 2 разрешённых запросов на VPS. Результаты `live.jsonl`
+проверены через TestClient, замена модели только в локальном процессе записи.
+
+`python -X utf8 record.py`, `python -X utf8 movie.py 2.2` → `../day35-video/F1-Insight-Day35.mp4`,
+46 с, 3 995 880 байт, Full HD 30 fps, без звука. FFmpeg `-xerror` проверил
+1380 кадров. Остались push владельца, проверка CI/CD и рабочей версии,
+физический Android и загрузка ролика владельцем.
+
 # F1 Insight · 20.12.2026 · День 34
+
+После push владельца `main` / `910a4d5`, [Actions №9](https://github.com/MagicPuff117/f1-insight/actions/runs/50655503298)
+успешен. `.\.venv\Scripts\python.exe -X utf8 ops/check.py https://f1insight.mooo.com --revision (git rev-parse HEAD)`
+подтвердил сайт, API, CORS Android и FIA. Наблюдатель той же версии. Все
+4 цели `up=1`, `f1_metrics_available=1`, четыре ряда очереди доступны,
+`kind="joined"` экспортируется для шести операций. `curl.exe` подтвердил
+404 для внешнего маршрута очереди и 200 для APK (3 319 479 байт).
+Новые панели просмотрены через SSH-туннель. Для съёмки повторно прошли
+24 локальных теста `test_optimization` и `test_admission`, в том числе
+проверка через шесть аккаунтов. Дополнительных вызовов GigaChat не было.
+Материалы в `../day34-video/work/`, монтаж `python -X utf8 ../day34-video/work/edit.py`.
+Все шесть сервисов запущены. `python -X utf8 ../day34-video/work/qc.py`
+проверил через FFmpeg `-xerror` все 3180 кадров `../day34-video/F1-Insight-Day34.mp4`
+(106 с, 1920×1080, 30 fps, без звука, 2 421 753 байта). Просмотрены
+кадры всех 16 сцен. Загрузка на Яндекс Диск остаётся за владельцем.
 
 База `main` / `662936e`. Реализованы объединение одинаковых генераций,
 TTL, компактные промпты, FIFO, повторы и отключаемые персональные квоты,
@@ -17,7 +54,6 @@ SQLite: `--live` до и после, затем `--live --review` через
 — 3 OK, `validate_dashboard()` — 36 панелей и секций. Prometheus на VPS
 принял 35 PromQL-запросов, включая новые; отдельные серии очереди появятся
 после деплоя. `git diff --check` без ошибок. Docker локально недоступен.
-Далее: push владельца, проверка CI/CD, панелей нового релиза и видео.
 
 # F1 Insight · 20.12.2026 · День 33
 

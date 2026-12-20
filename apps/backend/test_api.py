@@ -64,7 +64,7 @@ class AccountsAPI(unittest.TestCase):
         self.assertEqual(login.headers["access-control-allow-credentials"],"true")
 
     def test_access_controls(self):
-        for route in ("chat","compare","telemetry/analysis","rules/analysis","news/analysis",
+        for route in ("chat","compare","telemetry/analysis","ghost/analysis","rules/analysis","news/analysis",
                       "comparisons/propose","comparisons/decide"):
             self.assertEqual(self.client.post("/api/"+route,json={}).status_code,401)
         self.assertEqual(TestClient(main.app).post("/api/auth/login",json={}).status_code,403)
@@ -368,8 +368,45 @@ class API(AuthenticatedTest):
                 for i in range(5)]
         integrate = main.telemetry.integrate
         self.assertEqual([p[0] for p in integrate(rows,start,4,40)], [0,10,20,30,40])
+        self.assertEqual([p[6] for p in integrate(rows,start,4,40)], [0,1,2,3,4])
         self.assertEqual(integrate(rows[::2],start,4,40), [])
         self.assertEqual(integrate(rows,start,4,100), [])
+
+    def test_ghost_sector_requires_evidence(self):
+        lap = dict(seconds=90, sectors=[30,30,30], name="A",lap=1,pitIn=False,pitOut=False)
+        other = lap | dict(name="B",seconds=91,sectors=[29,31,31],lap=2)
+        for invalid in [lap,other|dict(sectors=[None,31,31]),other|dict(sectors=[29,29,29])]:
+            with self.assertRaises(main.HTTPException) as exc:
+                main.insights.ghost_sector(dict(laps=[lap,invalid]))
+            self.assertEqual(exc.exception.status_code,422)
+        result = main.insights.ghost_sector(dict(laps=[other,lap]))
+        self.assertEqual(result["gains"],[-1,1,1])
+        self.assertTrue(result["differentLaps"])
+        self.assertEqual(result["sector"],2)
+
+    @patch("apps.backend.telemetry.httpx.get",side_effect=AssertionError("unexpected network"))
+    @patch("apps.backend.main.generate",return_value="К финалу преимущество выросло.")
+    def test_ghost_race(self,generate,get):
+        for driver, count in (("antonelli",328),("max_verstappen",322)):
+            trace = self.client.get(f"/api/seasons/2026/races/23/trace/{driver}/36").json()
+            self.assertEqual(len(trace["samples"]),count)
+            for a,b in zip(trace["samples"],trace["samples"][1:]):
+                self.assertLess(a[6],b[6])
+                self.assertLessEqual(a[0],b[0])
+        plan = self.pair | dict(round=23,leftLap=36,rightLap=36)
+        url = "/api/ghost/analysis"
+        result = self.client.post(url,json=plan).json()
+        self.assertEqual(result["sector"]["gains"],[.059,.252,.866])
+        self.assertEqual(result["sector"]["gap"],1.177)
+        self.assertEqual(result["sector"]["sector"],3)
+        check = main.insights.ghost_comment
+        self.assertEqual(check("Выигрыш 0.866 секунды.",result["sector"],"ru"),"Выигрыш 0,866 секунды.")
+        for bad in ["0,865 с", "0.866 км/ч", "10.866 секунды", "0.866 с и 12 м"]:
+            self.assertEqual(check(bad,result["sector"],"ru"),"")
+        self.assertEqual(set(generate.call_args.args[0]),{"ghost","lang"})
+        generate.return_value="Wrong 99"
+        self.assertEqual(self.client.post(url,json=plan|dict(lang="en")).json()["commentary"],"")
+        self.assertEqual(self.client.post(url,json=plan|dict(gap=1)).status_code,422)
 
     @patch("apps.backend.main.generate", return_value="Пример")
     def test_rule_uses_server_context(self, generate):

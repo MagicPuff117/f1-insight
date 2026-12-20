@@ -121,7 +121,7 @@ function Dashboard({data,tab,go,onContext,navigation,consumeNavigation,ruleReque
   const [index,select]=useState(0)
   const [mode,view]=useState(0)
   const [laps,setLaps]=useState<number[]>([])
-  const [restoreLaps,setRestoreLaps]=useState<{id:number;laps:number[]}>()
+  const [restoreLaps,setRestoreLaps]=useState<{id:number;laps:number[];ghost?:boolean}>()
   const [protocol,setProtocol]=useState<{id:number;session?:Session['code'];position?:number}>()
   const race=data.calendar[index]
   const eligible=data.drivers.filter(d=>race.participants.includes(d.id))
@@ -185,14 +185,21 @@ function Dashboard({data,tab,go,onContext,navigation,consumeNavigation,ruleReque
       <div className="kicker">{tab===3 ? t('ФОРМУЛА 1 / ПАДДОК','FORMULA 1 / PADDOCK') : tab===5?'FIA / 2026':`${t('СЕЗОН','SEASON')} ${data.year}  /  ${data.rounds.length} ${t('ЭТАПОВ','ROUNDS')}`}</div>}
     <h1>{[t('Календарь гонок','Race calendar'),t('Сравнение пилотов','Driver comparison'),t('Командный зачёт','Team standings'),t('Новости Формулы-1','Formula 1 news'),gp(race),t('Правила 2026','2026 rules')][tab]}<span>.</span></h1>
     <Suspense fallback={<p>{t('Загружаем раздел…','Loading…')}</p>}>
-    {tab===0?<Atlas races={data.calendar} year={data.year} index={index} select={select} open={()=>open(0)}/>:
+    {tab===0?<>
+      {data.year===2026&&data.calendar.some(r=>r.round===23)&&<button className="ghostLaunch" onClick={()=>{
+        select(data.calendar.findIndex(r=>r.round===23))
+        update(['ANT','VER'].map(code=>data.drivers.findIndex(d=>d.code===code)))
+        setRestoreLaps({id:Date.now(),laps:[36,36],ghost:true})
+        open(2)
+      }}>▶ Ghost Race · ANT / VER · {t('Абу-Даби, круг 36','Abu Dhabi, lap 36')}</button>}
+      <Atlas races={data.calendar} year={data.year} index={index} select={select} open={()=>open(0)}/></>:
     tab===5 ? <Rules request={ruleRequest}/> : tab===4 ? <>
       <section className="spotlight">
         <Circuit key={race.circuit} race={race}/>
         <div><div className="kicker">{t('ЭТАП','ROUND')} {pad(race.round)} · {fmt(race.date)} · {city(race)}</div>
           <h2>{track(race)}</h2><small>{race.length?`${race.length/1000} ${t('км','km')}`:'—'} · {t('Кругов','Laps')}: {race.laps??'—'}</small>
         </div>
-        <select aria-label={t('Этап','Round')} value={index} onChange={e=>{setProtocol(undefined);select(+e.target.value)}}>{data.calendar.map((r,i)=><option key={i} value={i}>{pad(r.round)} · {city(r)}</option>)}</select>
+        <select aria-label={t('Этап','Round')} value={index} onChange={e=>{setProtocol(undefined);setRestoreLaps(undefined);select(+e.target.value)}}>{data.calendar.map((r,i)=><option key={i} value={i}>{pad(r.round)} · {city(r)}</option>)}</select>
       </section>
       <nav className="sessions modes">{[t('Уикенд','Weekend'),t('Результаты','Results'),t('Телеметрия','Telemetry'),t('Стратегия','Strategy')].map((s,i)=><button key={i} aria-pressed={mode===i} onClick={()=>{setProtocol(undefined);view(i)}}>{s}</button>)}</nav>
       {mode<2?<Weekend key={index+':'+mode} race={race} year={data.year} results={mode===1} focus={protocol} compare={id=>{raceChoose(0,id);view(2)}}/>:

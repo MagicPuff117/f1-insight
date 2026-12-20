@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useRef} from 'react'
+import GhostRace from './GhostRace'
 import {InsightPanel} from './InsightPanel'
 import {api,type Driver,type Race,type Trace,type Pace,type Lap} from '../../packages/api/client'
 import {Circuit} from './Circuit'
@@ -6,7 +7,7 @@ import {compound,person,t} from './locale'
 
 type Pair = {drivers:Driver[];colors:string[]}
 type Options = Pair & {race:Race;year:number;eligible:Driver[];strategy:boolean;choose:(i:number,id:string)=>void;onLaps:(laps:number[])=>void;
-  restore?:{id:number;laps:number[]}}
+  restore?:{id:number;laps:number[];ghost?:boolean}}
 const kmh=t('км/ч','km/h')
 const sec=t('с','s')
 const tyres:Record<string,string>={SOFT:'var(--tyre-soft)',MEDIUM:'var(--tyre-medium)',HARD:'var(--tyre-hard)',INTERMEDIATE:'var(--tyre-intermediate)',WET:'var(--tyre-wet)'}
@@ -71,9 +72,12 @@ function Details({drivers,colors,year,race,strategy,onLaps,restore}:Options){
   const [laps,select]=useState<Lap[]>([])
   useEffect(()=>{onLaps(laps.map(l=>l.n));return ()=>onLaps([])},[laps,onLaps])
   const [traces,draw]=useState<Trace[]>([])
+  const loading=useRef(false)
   const [busy,wait]=useState(false)
   const [error,fail]=useState('')
   async function load(requested?:number[]){
+    if(loading.current)return
+    loading.current=true
     wait(true);fail('')
     try{
       if(!pace.length){
@@ -91,12 +95,17 @@ function Details({drivers,colors,year,race,strategy,onLaps,restore}:Options){
         const selected=restored.length===2&&restored.every(Boolean)?restored as Lap[]:fallback
         if(restored.length===2&&!restored.every(Boolean))fail(t('Сохранённые круги недоступны. Показан ближайший доступный выбор.','Saved laps are unavailable. The closest available selection is shown.'))
         select(selected)
+        if(restore?.ghost&&restored.length===2&&restored.every(Boolean)){
+          const pair:Trace[]=[]
+          for(const [i,d] of drivers.entries())pair.push(await api.trace(year,round,d.id,selected[i].n))
+          draw(pair)
+        }
       }else{
         const data:Trace[]=[]
         for(const [i,d] of drivers.entries())data.push(await api.trace(year,round,d.id,laps[i].n))
         draw(data)
       }
-    }catch(e){fail((e as Error).message)}finally{wait(false)}
+    }catch(e){fail((e as Error).message)}finally{wait(false);loading.current=false}
   }
   useEffect(()=>{
     if(!restore)return
@@ -154,10 +163,13 @@ function Details({drivers,colors,year,race,strategy,onLaps,restore}:Options){
       </section>
     </>}
     {!traces.length && (!pace.length||!strategy) && <section>
-      <button disabled={busy} onClick={()=>void load()}>{busy?t('Загружаем OpenF1…','Loading OpenF1…'):pace.length?t('Сравнить датчики на выбранных кругах','Compare sensors on selected laps'):t('Загрузить темп, шины и пит-стопы','Load pace, tyres and pit stops')}</button>
+      <button disabled={busy} onClick={()=>void load()}>{busy?t('Загружаем OpenF1…','Loading OpenF1…'):pace.length?t('▶ Ghost Race и сравнение датчиков','▶ Ghost Race and sensor comparison'):t('Загрузить темп, шины и пит-стопы','Load pace, tyres and pit stops')}</button>
       {error && <p role="alert">{error}</p>}
     </section>}
-    {!!traces.length && !strategy && <Sensors race={race} drivers={drivers} colors={colors} traces={traces} length={pace[0].length}/>}
+    {!!traces.length && !strategy && <>
+      <GhostRace year={year} laps={laps} race={race} drivers={drivers} colors={colors} traces={traces} length={pace[0].length}/>
+      <Sensors race={race} drivers={drivers} colors={colors} traces={traces} length={pace[0].length}/>
+    </>}
     {!!laps.length && <section>
       <h2>{t('Разбор','Analysis')} · {drivers[0].code} / {drivers[1].code}</h2>
       <InsightPanel key={`${strategy}:${laps[0].n}:${laps[1].n}:${traces.length}`} plan={{

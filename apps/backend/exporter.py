@@ -8,7 +8,7 @@ import sqlite3
 from .metrics import database
 
 BUCKETS = (0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 15, 30, 60, 120)
-GENERATIONS = {"translation", "news", "rules", "compare", "strategy", "telemetry"}
+GENERATIONS = {"translation", "news", "rules", "compare", "strategy", "telemetry", "ghost"}
 TOOLS = {
     "find_final_race", "filter_results", "compare_drivers", "compare_laps", "search_rules",
     "save_comparison", "update_comparison",

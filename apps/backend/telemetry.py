@@ -3,6 +3,7 @@ from collections import deque
 from datetime import datetime, timedelta
 from functools import lru_cache
 from math import hypot
+from pathlib import Path
 from threading import Lock
 from time import monotonic, sleep
 
@@ -81,6 +82,8 @@ def entry(root, year, number, driver):
 
 def pace(root, year, number, driver):
     key, car, (length, _) = entry(root, year, number, driver)
+    if key == 11436 and car in (12, 3) and (root / "ghost-11436.json").exists():
+        return snapshot(root / "ghost-11436.json")[str(car)]["pace"]
     laps = timing(key).get(car, {})
     if not laps:
         raise HTTPException(404, "У пилота нет завершённых кругов в OpenF1")
@@ -95,6 +98,8 @@ def pace(root, year, number, driver):
 
 @lru_cache(maxsize=56)
 def corners(circuit, year):
+    if circuit == 70 and year == 2026:
+        return snapshot(Path(__file__).with_name("data") / "ghost-11436.json")["corners"]
     try:
         r = httpx.get(f"https://api.multiviewer.app/api/v1/circuits/{circuit}/{year}", timeout=4)
         r.raise_for_status()
@@ -115,7 +120,7 @@ def integrate(rows, start, duration, length):
     data = [((datetime.fromisoformat(r["date"])-start).total_seconds(), r)
             for r in rows if r.get("speed") is not None]
     data.sort(key=lambda point: point[0])
-    if len(data)<2 or data[0][0]>1 or duration-data[-1][0]>1:
+    if len(data)<2 or not 0 <= data[0][0] <= 1 or not 0 <= duration-data[-1][0] <= 1:
         return []
     distance = 0
     samples = []
@@ -126,7 +131,7 @@ def integrate(rows, start, duration, length):
         distance += (t-prev)*(speed+row["speed"])/7.2
         prev, speed = t, row["speed"]
         samples.append([distance, speed, row.get("throttle"), row.get("brake"),
-                        row.get("n_gear"), row.get("rpm")])
+                        row.get("n_gear"), row.get("rpm"), t])
     distance += (duration-prev)*speed/3.6
     if abs(distance-length) > .05*length:
         return []
@@ -137,6 +142,9 @@ def integrate(rows, start, duration, length):
 
 @lru_cache(maxsize=128)
 def trace(key, car, n, length):
+    featured = Path(__file__).with_name("data") / "ghost-11436.json"
+    if key == 11436 and car in (12, 3) and n == 36 and length == 5281 and featured.exists():
+        return snapshot(featured)[str(car)]["samples"]
     lap = timing(key).get(car, {}).get(n)
     if not lap or not lap["start"] or lap["seconds"] > 240:
         raise HTTPException(404, "Нет непрерывной записи круга")

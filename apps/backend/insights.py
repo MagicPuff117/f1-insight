@@ -95,6 +95,34 @@ def paired_pace(laps, sources):
                                                    sum(d > 0 for d in differences)])
 
 
+def ghost_comment(text, sector, lang):
+    """В описании главного сектора допустимо лишь его проверенное время выигрыша."""
+    import re
+    expected = f"{max(sector['gains']):.3f}"
+    unit = r"(?:секунд(?:а|ы|у)?|с)" if lang == "ru" else r"(?:seconds?|s)"
+    pattern = r"(?<![\w.,+−-])" + re.escape(expected).replace(r"\.", "[.,]") + r"\s+" + unit + r"\b"
+    if any(c.isdigit() for c in re.sub(pattern, "", text)):
+        return ""
+    return text.replace(expected, expected.replace(".", ",")) if lang == "ru" else text
+
+
+def ghost_sector(facts):
+    """Максимальный выигрыш победителя круга, по протоколу, без оценок GPS."""
+    a, b = facts["laps"]
+    if a["seconds"] == b["seconds"]:
+        raise HTTPException(422, "Одинаковое время круга")
+    winner, other = sorted([a, b], key=lambda row: row["seconds"])
+    if any(not s or s <= 0 for row in (a, b) for s in row["sectors"]):
+        raise HTTPException(422, "Нет полного протокола секторов")
+    gains = [round(y-x, 3) for x, y in zip(winner["sectors"], other["sectors"])]
+    if max(gains) <= 0:
+        raise HTTPException(422, "Нет подтверждённого выигрыша в секторе")
+    return dict(winner=winner["name"], other=other["name"], sector=gains.index(max(gains))+1,
+                gains=gains, gap=round(other["seconds"]-winner["seconds"], 3),
+                differentLaps=a["lap"] != b["lap"],
+                pit=any(row["pitIn"] or row["pitOut"] for row in (a, b)))
+
+
 def race_facts(root, plan, season):
     drivers = {d["id"]:d for d in season["drivers"]}
     race = next((r for r in season["calendar"] if r["round"] == plan.round), None)

@@ -56,6 +56,7 @@ button:disabled{opacity:.55}
 .insight p{white-space:pre-line}
 .insight button{background:var(--accent);color:var(--accent-ink)}
 .telemetry{max-width:860px;margin:auto}
+.screen .ghostLaunch{width:100%;text-align:left;background:linear-gradient(105deg,#a51825,#202634 80%);color:white;margin-bottom:16px;padding:15px;font:bold italic 16px Arial;letter-spacing:.2px}
 .telemetry select{padding:12px 0}
 .telemetry small{line-height:1.55}
 .telemetry .row{gap:6px;text-align:center}

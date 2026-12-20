@@ -14,7 +14,7 @@ export type Race = {
 export type Lap = {n:number;seconds:number;sectors:(number|null)[];trap:number|null;out:boolean;start:string|null}
 export type Pace = {length:number;laps:Lap[];stints:{first:number;last:number;tyre:string|null;age:number|null}[];
   pits:{n:number;stop:number|null;lane:number|null}[]}
-export type Trace = {samples:[number,number,number|null,number|null,number|null,number|null][];
+export type Trace = {samples:[number,number,number|null,number|null,number|null,number|null,number?][];
   corners:{name:string;fraction:number}[]}
 export type Session = {
   start: string; code: 'FP1'|'FP2'|'FP3'|'SQ'|'S'|'Q'|'R'
@@ -96,5 +96,6 @@ export const api = {
   explain: (ref:string) => request<Insight>('rules/analysis',{ref}),
   rules: (query:string) => request<{sources:Source[]}>('rules/search',{query}),
   analyzeLaps: (plan:LapPair) => request<Insight>('telemetry/analysis',plan),
+  ghost: (plan:LapPair) => request<{sector:{sector:number;gap:number;gains:number[]};commentary:string;model:string}>('ghost/analysis',plan),
   compare: (pair: Pair) => request<Analysis>('compare', pair)
 }

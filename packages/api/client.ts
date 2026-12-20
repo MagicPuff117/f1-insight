@@ -96,6 +96,6 @@ export const api = {
   explain: (ref:string) => request<Insight>('rules/analysis',{ref}),
   rules: (query:string) => request<{sources:Source[]}>('rules/search',{query}),
   analyzeLaps: (plan:LapPair) => request<Insight>('telemetry/analysis',plan),
-  ghost: (plan:LapPair) => request<{sector:{sector:number;gap:number;gains:number[]};commentary:string;model:string}>('ghost/analysis',plan),
+  ghost: (plan:LapPair) => request<{sector:{sector:number;gap:number;gains:number[]};commentary:string;model:string;summary?:string;source?:'ai'|'timing'}>('ghost/analysis',plan),
   compare: (pair: Pair) => request<Analysis>('compare', pair)
 }

@@ -96,14 +96,40 @@ def paired_pace(laps, sources):
 
 
 def ghost_comment(text, sector, lang):
-    """В описании главного сектора допустимо лишь его проверенное время выигрыша."""
+    """Допустимы обозначение ключевого сектора и проверенный выигрыш в нём."""
     import re
+    if re.search(r"\b(?:different[_ ]?laps|true|false|null|pit(?:In|Out)?\b[\"'`\s]*[:=])", text, re.I):
+        return ""
     expected = f"{max(sector['gains']):.3f}"
     unit = r"(?:секунд(?:а|ы|у)?|с)" if lang == "ru" else r"(?:seconds?|s)"
     pattern = r"(?<![\w.,+−-])" + re.escape(expected).replace(r"\.", "[.,]") + r"\s+" + unit + r"\b"
-    if any(c.isdigit() for c in re.sub(pattern, "", text)):
+    remainder = re.sub(rf"\bS{sector['sector']}\b", "", text, flags=re.I)
+    if any(c.isdigit() for c in re.sub(pattern, "", remainder)):
         return ""
+    text = text.strip()
     return text.replace(expected, expected.replace(".", ",")) if lang == "ru" else text
+
+
+def ghost_summary(sector, lang):
+    ru = lang == "ru"
+    def seconds(value):
+        return f"{value:.3f}".replace(".", ",") + " с" if ru else f"{value:.3f} s"
+    winner, other = sector["winner"], sector["other"]
+    if ru:
+        winner = SURNAMES.get(winner.split()[-1], winner)
+    gain, gap = seconds(max(sector["gains"])), seconds(sector["gap"])
+    key = sector["sector"]
+    text = (f"{winner} быстрее на {gap} за круг. Самый большой выигрыш — {gain} на S{key}."
+            if ru else f"{winner} beat {other} by {gap}. Biggest gain: {gain} in S{key}.")
+    for i, delta in enumerate(sector["gains"], 1):
+        if delta < 0:
+            loss = seconds(-delta)
+            text += f" На S{i} потерял {loss}." if ru else f" Lost {loss} in S{i}."
+    if sector["differentLaps"]:
+        text += " Сравниваются разные круги." if ru else " The lap numbers differ."
+    if sector["pit"]:
+        text += " Пит-стоп мог повлиять на время." if ru else " A pit stop may have affected timing."
+    return text
 
 
 def ghost_sector(facts):

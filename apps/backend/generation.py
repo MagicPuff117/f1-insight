@@ -34,7 +34,7 @@ class GenerationCache:
         try:
             text = compute()
             with self._lock:
-                if self._pending.get(key) is future:
+                if text and self._pending.get(key) is future:
                     self._store[key] = monotonic() + self.ttl, text
                     if len(self._store) > self.maxsize:
                         self._store.popitem(last=False)

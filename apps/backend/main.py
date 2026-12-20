@@ -165,8 +165,11 @@ def ghost_analysis(plan: LapPair):
     facts = insights.race_facts(DATA, plan.model_copy(update={"sensors": False}), standings(plan.season))
     sector = insights.ghost_sector(facts)
     comment = generate(dict(ghost=sector, lang=plan.lang))
-    return dict(sector=sector, commentary=insights.ghost_comment(comment, sector, plan.lang),
-                model=MODEL)
+    summary = insights.ghost_summary(sector, plan.lang)
+    # Older Android clients display model + commentary and ignore new fields.
+    return dict(sector=sector, summary=summary, commentary=comment or summary,
+                source="ai" if comment else "timing",
+                model=MODEL if comment else ("По протоколу" if plan.lang == "ru" else "Recorded timing"))
 
 
 @app.post("/api/telemetry/analysis", dependencies=private)
@@ -352,7 +355,11 @@ def reserve_call():
 
 def cached_generation(operation, payload):
     def compute():
-        return provider_call(ask_model, payload, operation, current_trace.get())
+        text = provider_call(ask_model, payload, operation, current_trace.get())
+        if operation == "ghost":
+            facts = json.loads(payload)
+            return insights.ghost_comment(text, facts["ghost"], facts["lang"])
+        return text
     return generation.cache.get(operation, payload, compute)
 
 

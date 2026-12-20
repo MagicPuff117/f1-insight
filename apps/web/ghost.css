@@ -7,7 +7,7 @@
 .ghDialog{background:var(--surface);color:var(--text);padding:16px;border:1px solid var(--border);border-radius:18px;width:min(960px,98vw);max-width:100%;max-height:98dvh;overscroll-behavior:contain}
 .ghDialog::backdrop{background:#070911e8;backdrop-filter:blur(8px)}
 .ghDialog .ghMap svg{height:clamp(170px,calc(100dvh - 530px),470px)}
-.ghost .ghComment{padding:10px 14px;border-left:3px solid var(--accent);background:var(--surface-raised);font-size:15px}
+.ghost .ghComment{padding:10px 14px;border-left:3px solid var(--accent);background:var(--surface-raised);font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
 .ghBoard{margin:12px 0}
 .ghBoard>div{flex:1;background:var(--surface-raised);border-left:5px solid;padding:8px 12px;border-radius:8px}
 .ghBoard>div>div{font:bold clamp(18px,3vw,26px) Consolas,monospace}

@@ -404,9 +404,45 @@ class API(AuthenticatedTest):
         for bad in ["0,865 с", "0.866 км/ч", "10.866 секунды", "0.866 с и 12 м"]:
             self.assertEqual(check(bad,result["sector"],"ru"),"")
         self.assertEqual(set(generate.call_args.args[0]),{"ghost","lang"})
-        generate.return_value="Wrong 99"
-        self.assertEqual(self.client.post(url,json=plan|dict(lang="en")).json()["commentary"],"")
+        self.assertEqual(result["source"],"ai")
+        self.assertIn("1,177 с",result["summary"])
+        self.assertEqual(check("Выигрыш на S3.",result["sector"],"ru"),"Выигрыш на S3.")
         self.assertEqual(self.client.post(url,json=plan|dict(gap=1)).status_code,422)
+
+    def test_ghost_russell_norris(self):
+        sector = dict(winner="George Russell", other="Lando Norris", gap=.166,
+                      gains=[.154,.141,-.129], sector=1, pit=False, differentLaps=False)
+        for lang in ("ru","en"):
+            prompt = main.prompts.messages(dict(ghost=sector,lang=lang))
+            summary = main.insights.ghost_summary(sector,lang)
+            self.assertNotRegex(str(prompt)+summary,r"(?i)pit|differentLaps|false|пит-стоп|разные круги")
+            for bad in ("Но здесь pit=false, differentLaps=false.", '"pit": true', "differentLaps"):
+                self.assertEqual(main.insights.ghost_comment(bad,sector,lang),"")
+        summary = main.insights.ghost_summary(sector,"ru")
+        self.assertIn("0,166 с",summary)
+        self.assertIn("0,154 с на S1",summary)
+        self.assertIn("S3 потерял 0,129 с",summary)
+        warning = main.insights.ghost_summary(sector | dict(pit=True,differentLaps=True),"ru")
+        self.assertIn("Пит-стоп",warning)
+        self.assertIn("разные круги",warning)
+
+    @patch("apps.backend.main.provider_call",side_effect=["Wrong 99", "Biggest gain in S3."])
+    def test_ghost_rejected_numbers_are_not_cached(self,provider):
+        main.cached_generation.cache_clear()
+        self.addCleanup(main.cached_generation.cache_clear)
+        plan = self.pair | dict(round=23,leftLap=36,rightLap=36,lang="en")
+        def explain():
+            return self.client.post("/api/ghost/analysis",json=plan).json()
+        first = explain()
+        self.assertEqual(first["source"],"timing")
+        self.assertIn("1.177 s", first["commentary"])
+        self.assertIn("0.866 s", first["commentary"])
+        self.assertNotIn("99", first["commentary"])
+        second = explain()
+        self.assertEqual(second["source"],"ai")
+        self.assertEqual(second["commentary"],"Biggest gain in S3.")
+        self.assertEqual(explain(),second)
+        self.assertEqual(provider.call_count,2)
 
     @patch("apps.backend.main.generate", return_value="Пример")
     def test_rule_uses_server_context(self, generate):

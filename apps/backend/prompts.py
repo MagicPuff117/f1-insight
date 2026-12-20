@@ -31,15 +31,26 @@ def messages(facts):
     style += ("Только данные из JSON. Кратко, простым текстом, без догадок. " if ru else
               "Use only the supplied facts. Plain text, no speculation. ")
     if "ghost" in facts:
-        data = facts["ghost"]
-        task = ("Два предложения без цифр и имён. gains — выигрыш быстрейшего пилота по секторам "
-                "в секундах, минус означает потерю. Опиши, как менялось преимущество и где оно "
-                "выросло сильнее всего. Не выдумывай причин, обгонов или позиции в гонке. "
-                "Назови сектор словом. При pit или differentLaps предупреди об ограничениях сравнения."
-                if ru else "Two sentences without digits or names. Gains are the faster driver's "
-                "sector advantages in seconds; negative means lost time. Explain how the gap changed "
-                "and where it grew most. Do not infer causes, overtakes or race positions. Spell out "
-                "the sector in words. Flag comparability issues if pit or differentLaps is true.")
+        gains = facts["ghost"]["gains"]
+        names = ("первый", "второй", "третий") if ru else ("first", "second", "third")
+        # Exact timing and comparison caveats are rendered directly from the protocol.
+        data = {}
+        for name, gain in zip(names, gains):
+            if gain == max(gains):
+                label = "наибольший выигрыш" if ru else "largest gain"
+            elif gain > 0:
+                label = "выигрыш" if ru else "gain"
+            elif gain < 0:
+                label = "потеря" if ru else "loss"
+            else:
+                label = "равное время" if ru else "equal time"
+            data[name] = label
+        task = ("Перед тобой результат победителя круга по секторам. В двух коротких предложениях "
+                "объясни, где он выиграл или потерял время и какой сектор дал наибольший выигрыш. "
+                "Без цифр, причин, обгонов и позиций в гонке." if ru else
+                "These are the lap winner's sector results. In two short sentences explain where "
+                "they gained or lost time and which sector contributed most. No digits, causes, "
+                "overtakes or race positions.")
     elif "stories" in facts:
         translate = facts.get("translate")
         fields = ("title", "excerpt") if translate else ("source", "date", "title", "excerpt")

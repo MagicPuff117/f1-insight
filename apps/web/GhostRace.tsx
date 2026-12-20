@@ -34,6 +34,8 @@ export default function GhostRace({race,year,drivers,colors,laps,traces,length}:
   const [time,seek]=useState(0),[speed,rate]=useState(2),[playing,play]=useState(false)
   const [comment,show]=useState(''),[busy,wait]=useState(false)
   const root=useRef<HTMLElement>(null)
+  const analysis=useRef<HTMLParagraphElement>(null)
+  useEffect(()=>{if(comment)analysis.current?.scrollIntoView({block:'nearest'})},[comment])
   const dialog=useRef<HTMLDialogElement>(null)
   const [expanded,expand]=useState(false)
   useEffect(()=>{if(expanded)dialog.current?.showModal()},[expanded])
@@ -86,13 +88,20 @@ export default function GhostRace({race,year,drivers,colors,laps,traces,length}:
   }
   async function explain(){
     wait(true);show('')
+    const gap=Math.abs(laps[0].seconds-laps[1].seconds)
+    const timing=`${drivers[winner].code} · ${t('выигрыш за круг','lap advantage')}: ${seconds(gap)}. S${key+1}: ${seconds(gains[key])}.`
+    const fallback=t('По протоколу','Recorded timing')
     try{
       const result=await api.ghost({season:year,round:race.round,left:drivers[0].id,right:drivers[1].id,
         leftLap:laps[0].n,rightLap:laps[1].n,sensors:false,focus:'telemetry'})
-      if(result.sector.sector!==key+1||result.sector.gains.some((v,i)=>v!==gains[i])){
+      if(result.sector.sector!==key+1||Math.abs(result.sector.gap-gap)>.0005||result.sector.gains.some((v,i)=>v!==gains[i])){
         show(t('Данные изменились. Загрузите круги заново.','Timing changed. Reload the laps.'))
-      }else show(result.commentary?`${result.model} · ${result.commentary}`:t('Комментарий не прошёл проверку.','Comment failed validation.'))
-    }catch(e){show((e as Error).message)}finally{wait(false)}
+      }else if(result.source==='timing'||!result.commentary){
+        show(`${fallback} · ${result.summary||timing}\n`+t('Комментарий AI не удалось подтвердить. Можно запросить его ещё раз.','The AI comment could not be verified. You can try again.'))
+      }else show(`${result.summary||timing}\n${result.model} · ${result.commentary}`)
+    }catch(e){
+      show(`${fallback} · ${timing}\n${t('AI-разбор недоступен','AI analysis unavailable')}: ${(e as Error).message}`)
+    }finally{wait(false)}
   }
   const body=<>
     <div className="ghHead"><h2>GHOST <em>RACE</em></h2><small>{track(race)} · {year}</small>
@@ -141,7 +150,7 @@ export default function GhostRace({race,year,drivers,colors,laps,traces,length}:
         S{i+1} {i===key?'★':''}<br/>{gain===0?'=':`${drivers[gain>0?winner:1-winner].code} −${Math.abs(gain).toFixed(3).replace('.',ru?',':'.')}`}</button>)}</div>
       <p>{t('Главный выигрыш','Biggest gain')}: {drivers[winner].code} · S{key+1} · {seconds(gains[key])} <button onClick={()=>{jump(key);play(true)}}>{t('▶ Показать','▶ Watch')}</button></p>
       <button disabled={busy} onClick={explain}>{busy?t('Анализируем…','Analysing…'):t('✦ AI-разбор дуэли','✦ AI race analysis')}</button>
-      {comment&&<p className="ghComment" aria-live="polite">{comment}</p>}
+      {comment&&<p ref={analysis} className="ghComment" aria-live="polite">{comment}</p>}
     </>}
     <small className="ghNote">OpenF1 · {t('Виртуальный общий старт. Положение и отрыв по дистанции приблизительные. Секторы и финиш — по протоколу.','Virtual shared start. Positions and live gap are estimates. Sector and finish times use recorded timing.')}</small>
   </>

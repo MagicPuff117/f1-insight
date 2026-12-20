@@ -344,9 +344,18 @@ cookie HttpOnly и заголовок `X-F1-Client: 1` для POST. AI, чат �
 Ферстаппена на финальном этапе сезона 2026». Проверьте две карточки
 инструментов и откройте стратегию. [Сценарий, результаты и ограничения](docs/day32.md).
 
+## AI Advent Challenge · День 33
+
+[Мониторинг и агент владельца](docs/day33.md): события SQLite, Prometheus,
+Grafana, диагностика по периодам и оповещения. Локальная демонстрация
+контрольного сбоя без Telegram и без вызовов модели:
+`.\.venv\Scripts\python.exe -X utf8 ops/day33.py`.
+
 ## Запуск
 
-Из корня с Docker Compose v2: `docker compose up -d --build --wait`.
+Для полного стека нужен Linux с Docker Compose v2. При первом запуске
+создайте локальный пароль по [инструкции Grafana](docs/day33.md#сборка-и-grafana).
+Из корня: `docker compose build app`, затем `docker compose up -d --no-build --wait`.
 По умолчанию откройте http://localhost. Для HTTPS задайте `SITE` в `.env`
 как доменное имя без протокола и направьте DNS на сервер. Caddy нужны
 порты 80 и 443. Для AI задайте `GIGACHAT4_API_KEY` только на сервере

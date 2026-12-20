@@ -14,26 +14,43 @@ jobs:
     env:
       APP_REVISION: ${{ github.sha }}
       API_URL: ${{ vars.API_URL }}
+      GRAFANA_ADMIN_PASSWORD_FILE: /tmp/f1-insight-grafana-admin-password
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Generate ephemeral Grafana admin password
+        run: |
+          set -euo pipefail
+          umask 077
+          password="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+          test "${#password}" = 64
+          printf 'GF_SECURITY_ADMIN_PASSWORD=%s\n' "$password" > "$GRAFANA_ADMIN_PASSWORD_FILE"
+          unset password
+          test "$(stat -c %a "$GRAFANA_ADMIN_PASSWORD_FILE")" = 600
       - run: pip install -r apps/backend/requirements.txt
+      - name: Validate monitoring configuration
+        run: python3 ops/monitoring/validate.py
       - name: Validate public HTTPS origin
         if: vars.API_URL != '' || vars.DEPLOY_ENABLED == 'true'
         run: python ops/check.py "$API_URL" --validate-only
-      - run: python -m unittest apps.backend.test_api
-      - run: docker compose up -d --build --wait
+      - run: python -m unittest apps.backend.test_api apps.backend.test_analytics apps.backend.test_exporter apps.backend.test_observer
+      - run: node --test ops/telegram/test.mjs
+      - run: docker compose build app
+      - run: docker compose up -d --no-build --wait --wait-timeout 180
       - name: Verify state volume as app user
         run: |
           docker compose exec -T app python -c "from pathlib import Path; Path('.state/probe').write_text('ok')"
+          docker compose exec -T app python -c "from apps.backend import metrics; from time import monotonic; metrics.record('ci', 'assistant', 'mock', monotonic(), usage={'prompt_tokens': 3, 'completion_tokens': 1})"
           docker compose up -d --force-recreate --wait
           docker compose exec -T app python -c "from pathlib import Path; assert Path('.state/probe').read_text() == 'ok'"
       - name: Test web and Android API via Caddy
         run: |
           curl --retry 5 --retry-connrefused -fsS http://localhost/api/health
           python ops/check.py http://localhost --revision "$GITHUB_SHA"
+      - name: Validate provisioned monitoring stack
+        run: python3 ops/monitoring/validate.py --runtime
       - name: Export verified Linux image
         if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
         run: docker image save "f1-insight:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/app.tar.gz"
@@ -194,7 +211,8 @@ jobs:
             test -f "$RUNNER_TEMP/apk/f1-insight.apk"
             "${remote[@]}" "set -eu; umask 077; install -d -m 755 ~/f1-insight/downloads; cat > ~/f1-insight/downloads/$GITHUB_SHA.apk" < "$RUNNER_TEMP/apk/f1-insight.apk"
           fi
-          tar cf - compose.yaml Caddyfile ops/deploy.sh | "${remote[@]}" \
+          # Monitoring configs are release inputs; the Grafana password never leaves the server.
+          tar cf - compose.yaml Caddyfile ops/deploy.sh ops/monitoring | "${remote[@]}" \
             "set -eu; mkdir -p ~/f1-insight/$GITHUB_SHA; cd ~/f1-insight/$GITHUB_SHA; tar xf -; sh ops/deploy.sh '$GITHUB_SHA' '${API_URL#https://}' '$RELEASE_APK'"
           curl --retry 8 --retry-max-time 150 --retry-all-errors --connect-timeout 8 -fsS "$API_URL/api/health"
           python3 ops/check.py "$API_URL" --revision "$GITHUB_SHA"

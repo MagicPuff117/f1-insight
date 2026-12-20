@@ -17,10 +17,48 @@ install -d -m 755 "$downloads"
 if test "$publish_apk" = true; then
   test -f "$candidate" || { echo "Signed APK candidate is missing"; exit 1; }
 fi
+
+# Пароль Grafana живёт вне Git и каталогов релизов, переживает обновления и откаты.
+monitoring="$root/.monitoring"
+password_file="$monitoring/grafana-admin-password"
+install -d -m 700 "$monitoring"
+if test -L "$password_file"; then
+  echo "Grafana admin password file must not be a symbolic link"; exit 1
+fi
+if test -e "$password_file" && ! test -f "$password_file"; then
+  echo "Grafana admin password path is not a regular file"; exit 1
+fi
+if ! test -f "$password_file"; then
+  temporary="$password_file.tmp.$$"
+  rm -f "$temporary"
+  password="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  test "${#password}" = 64 || { echo "Could not generate Grafana admin password"; exit 1; }
+  printf 'GF_SECURITY_ADMIN_PASSWORD=%s\n' "$password" > "$temporary"
+  unset password
+  chmod 600 "$temporary"
+  mv -f "$temporary" "$password_file"
+fi
+chmod 600 "$password_file"
+test "$(stat -c %a "$password_file")" = 600
+password_line="$(cat "$password_file")"
+case "$password_line" in GF_SECURITY_ADMIN_PASSWORD=*) ;; *)
+  echo "Grafana admin password file has an invalid format"; exit 1;;
+esac
+password_value="${password_line#GF_SECURITY_ADMIN_PASSWORD=}"
+test "${#password_value}" = 64 || { echo "Grafana admin password has an invalid length"; exit 1; }
+case "$password_value" in *[!0-9a-f]*|'')
+  echo "Grafana admin password must be hexadecimal"; exit 1;;
+esac
+unset password_line password_value
+
 cd "$1"
-printf 'APP_REVISION=%s\nSITE=%s\nDOWNLOAD_DIR=%s\n' "$1" "$2" "$downloads" > release.env
+# Public provisioning files must be readable by the unprivileged container UIDs.
+chmod -R a+rX ops/monitoring
+printf 'APP_REVISION=%s\nSITE=%s\nDOWNLOAD_DIR=%s\nGRAFANA_ADMIN_PASSWORD_FILE=%s\n' \
+  "$1" "$2" "$downloads" "$password_file" > release.env
 start() {
-  docker compose --env-file ../.env --env-file release.env up -d --no-build --wait --wait-timeout 120
+  docker compose --env-file ../.env --env-file release.env config --quiet
+  docker compose --env-file ../.env --env-file release.env up -d --no-build --remove-orphans --wait --wait-timeout 180
 }
 if ! start; then
   if test -L "$root/current"; then

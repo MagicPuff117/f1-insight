@@ -1,0 +1,310 @@
+{
+  "annotations": {"list": []},
+  "description": "Русскоязычный обзор приложения F1 Insight, отдельного наблюдателя и ресурсов VPS. Только агрегированные метрики без текстов диалогов и идентификаторов запросов.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "gridPos": {"h": 3, "w": 24, "x": 0, "y": 0},
+      "options": {
+        "mode": "markdown",
+        "content": "# F1 Insight · Центр наблюдаемости\n**Гоночная телеметрия сервиса:** модель, инструменты, кеш и ресурсы хоста. Наблюдатель вынесен в отдельную секцию и не смешивается с пользовательскими операциями.  \n`Без текстов диалогов · без trace_id в метках · интервал сбора 15 с`"
+      },
+      "transparent": true
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Метрики приложения",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 4, "x": 0, "y": 3},
+      "targets": [{"refId": "A", "expr": "min(f1_metrics_available{job=\"f1-app\"})", "instant": true, "range": false}],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{"type": "value", "options": {"0": {"text": "НЕТ ДАННЫХ", "color": "red"}, "1": {"text": "В НОРМЕ", "color": "green"}}}],
+          "max": 1, "min": 0,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        }, "overrides": []
+      },
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value"}
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Связь с наблюдателем",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 4, "x": 4, "y": 3},
+      "targets": [{"refId": "A", "expr": "min(up{job=\"f1-app\"})", "instant": true, "range": false}],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{"type": "value", "options": {"0": {"text": "НЕТ ДАННЫХ", "color": "red"}, "1": {"text": "В НОРМЕ", "color": "green"}}}],
+          "max": 1, "min": 0,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        }, "overrides": []
+      },
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value"}
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "События за период",
+      "description": "Приложение без operation=observer.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 4, "x": 8, "y": 3},
+      "targets": [{"refId": "A", "expr": "sum(increase(f1_events_total{job=\"f1-app\",operation!=\"observer\"}[$__range]))", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "blue"}, "decimals": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"}
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Ошибки за период",
+      "description": "Ошибки приложения; ошибки наблюдателя показаны отдельно ниже.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 4, "x": 12, "y": 3},
+      "targets": [{"refId": "A", "expr": "sum(increase(f1_errors_total{job=\"f1-app\",operation!=\"observer\"}[$__range]))", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"decimals": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"}
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Токены за период",
+      "description": "Входные и выходные токены приложения, без наблюдателя.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 4, "x": 16, "y": 3},
+      "targets": [{"refId": "A", "expr": "sum(increase(f1_tokens_total{job=\"f1-app\",operation!=\"observer\"}[$__range]))", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "purple"}, "decimals": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "purple", "value": null}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"}
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Повторы за период",
+      "description": "Retry приложения без operation=observer.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 4, "w": 4, "x": 20, "y": 3},
+      "targets": [{"refId": "A", "expr": "sum(increase(f1_retries_total{job=\"f1-app\",operation!=\"observer\"}[$__range]))", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"decimals": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"}
+    },
+    {"id": 8, "type": "row", "title": "Приложение · пользовательские и системные операции, кроме наблюдателя", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 7}, "collapsed": false, "panels": []},
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Темп событий по типам",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [{"refId": "A", "expr": "sum by (kind) (rate(f1_events_total{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval]))", "legendFormat": "{{kind}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 14, "showPoints": "never", "spanNulls": false}, "unit": "ops", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Доля ошибок по типам",
+      "description": "rate(errors) / rate(events); знаменатель — события того же kind.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [{"refId": "A", "expr": "100 * sum by (kind) (rate(f1_errors_total{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval])) / clamp_min(sum by (kind) (rate(f1_events_total{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval])), 0.000001)", "legendFormat": "{{kind}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false}, "max": 100, "min": 0, "unit": "percent", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 5}, {"color": "red", "value": 20}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Токены · вход и выход",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "targets": [{"refId": "A", "expr": "sum by (direction) (rate(f1_tokens_total{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval]))", "legendFormat": "{{direction}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 14, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}}, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": [{"matcher": {"id": "byName", "options": "input"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}}]}, {"matcher": {"id": "byName", "options": "output"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "purple"}}]}]},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Длительность · p50 и p95",
+      "description": "Гистограммы по kind; большие значения требуют разбора по operation.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "targets": [
+        {"refId": "A", "expr": "histogram_quantile(0.50, sum by (le, kind) (rate(f1_duration_seconds_bucket{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval])))", "legendFormat": "p50 · {{kind}}"},
+        {"refId": "B", "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(f1_duration_seconds_bucket{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval])))", "legendFormat": "p95 · {{kind}}"}
+      ],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 6, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "s", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Средняя длительность по операциям",
+      "description": "Сумма длительностей / число наблюдений за одинаковый интервал.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+      "targets": [{"refId": "A", "expr": "sum by (kind, operation) (rate(f1_duration_seconds_sum{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval])) / clamp_min(sum by (kind, operation) (rate(f1_duration_seconds_count{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval])), 0.000001)", "legendFormat": "{{kind}} · {{operation}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 5, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "s", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Повторные попытки по операциям",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+      "targets": [{"refId": "A", "expr": "sum by (operation) (increase(f1_retries_total{job=\"f1-app\",operation!=\"observer\"}[$__rate_interval]))", "legendFormat": "{{operation}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 55, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}}, "decimals": 0, "min": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {"id": 15, "type": "row", "title": "Наблюдатель · только operation=observer", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 32}, "collapsed": false, "panels": []},
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "События наблюдателя",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 33},
+      "targets": [{"refId": "A", "expr": "sum by (kind) (rate(f1_events_total{job=\"f1-app\",operation=\"observer\"}[$__rate_interval]))", "legendFormat": "{{kind}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "showPoints": "never", "spanNulls": false}, "unit": "ops", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Ошибки наблюдателя",
+      "description": "Отдельный числитель и знаменатель только для operation=observer.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 33},
+      "targets": [{"refId": "A", "expr": "100 * sum(rate(f1_errors_total{job=\"f1-app\",operation=\"observer\"}[$__rate_interval])) / clamp_min(sum(rate(f1_events_total{job=\"f1-app\",operation=\"observer\"}[$__rate_interval])), 0.000001)", "legendFormat": "Ошибки, %"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "red"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "showPoints": "never", "spanNulls": false}, "max": 100, "min": 0, "unit": "percent", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 20}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "single", "sort": "none"}}
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Токены наблюдателя",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 33},
+      "targets": [{"refId": "A", "expr": "sum by (direction) (rate(f1_tokens_total{job=\"f1-app\",operation=\"observer\"}[$__rate_interval]))", "legendFormat": "{{direction}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}}, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Длительность наблюдателя · p95",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 41},
+      "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(f1_duration_seconds_bucket{job=\"f1-app\",operation=\"observer\"}[$__rate_interval])))", "legendFormat": "p95 · {{kind}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 8, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "s", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Повторы наблюдателя",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 41},
+      "targets": [{"refId": "A", "expr": "sum(increase(f1_retries_total{job=\"f1-app\",operation=\"observer\"}[$__rate_interval]))", "legendFormat": "Повторы"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "orange"}, "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 55, "showPoints": "never", "spanNulls": false}, "decimals": 0, "min": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "single", "sort": "none"}}
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Средняя длительность наблюдателя",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 7, "w": 24, "x": 0, "y": 49},
+      "targets": [{"refId": "A", "expr": "sum by (kind) (rate(f1_duration_seconds_sum{job=\"f1-app\",operation=\"observer\"}[$__rate_interval])) / clamp_min(sum by (kind) (rate(f1_duration_seconds_count{job=\"f1-app\",operation=\"observer\"}[$__rate_interval])), 0.000001)", "legendFormat": "{{kind}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 8, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "s", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {"id": 22, "type": "row", "title": "VPS и мониторинг · node-exporter без Docker socket", "gridPos": {"h": 1, "w": 24, "x": 0, "y": 56}, "collapsed": false, "panels": []},
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Доступность scrape-целей",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 57},
+      "targets": [{"refId": "A", "expr": "up", "legendFormat": "{{job}}", "instant": true, "range": false}],
+      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "НЕДОСТУПНО", "color": "red"}, "1": {"text": "ОК", "color": "green"}}}], "max": 1, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "center", "orientation": "vertical", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value"}
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Загрузка CPU хоста",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 57},
+      "targets": [{"refId": "A", "expr": "100 * (1 - avg(irate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))", "legendFormat": "CPU, %"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "blue"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 18, "gradientMode": "scheme", "showPoints": "never", "spanNulls": false}, "max": 100, "min": 0, "unit": "percent", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 70}, {"color": "red", "value": 90}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "single", "sort": "none"}}
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Использование RAM хоста",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 57},
+      "targets": [{"refId": "A", "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "RAM, %"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "purple"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 18, "gradientMode": "scheme", "showPoints": "never", "spanNulls": false}, "max": 100, "min": 0, "unit": "percent", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 75}, {"color": "red", "value": 90}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "single", "sort": "none"}}
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "Занято на дисках хоста",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 65},
+      "targets": [{"refId": "A", "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\", mountpoint!~\"/boot/.*\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\", mountpoint!~\"/boot/.*\"})", "legendFormat": "{{mountpoint}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "showPoints": "never", "spanNulls": false}, "max": 100, "min": 0, "unit": "percent", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 75}, {"color": "red", "value": 90}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "Хранилище Prometheus",
+      "description": "Лимит TSDB: 14 дней и 1 GB; старые блоки удаляются автоматически.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 65},
+      "targets": [{"refId": "A", "expr": "prometheus_tsdb_storage_blocks_bytes", "legendFormat": "TSDB"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "orange"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 18, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "bytes", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 900000000}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "single", "sort": "none"}}
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Активные временные ряды",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 65},
+      "targets": [{"refId": "A", "expr": "prometheus_tsdb_head_series", "legendFormat": "Серии в head"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "blue"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 15, "showPoints": "never", "spanNulls": false}, "decimals": 0, "min": 0, "unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 50000}, {"color": "red", "value": 100000}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "single", "sort": "none"}}
+    },
+    {
+      "id": 29,
+      "type": "timeseries",
+      "title": "RSS процессов мониторинга",
+      "description": "Память процессов, а не лимиты контейнеров. Ограничения Compose: Prometheus 512 MiB, Grafana 384 MiB, node-exporter 96 MiB.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 73},
+      "targets": [{"refId": "A", "expr": "process_resident_memory_bytes{job=~\"prometheus|grafana|node-exporter\"}", "legendFormat": "{{job}}"}],
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false}, "min": 0, "unit": "bytes", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 40,
+  "tags": ["f1-insight", "monitoring", "production"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {"refresh_intervals": ["10s", "30s", "1m", "5m"]},
+  "timezone": "Europe/Moscow",
+  "title": "F1 Insight · Гоночная телеметрия",
+  "uid": "f1-insight",
+  "version": 1,
+  "weekStart": "monday"
+}

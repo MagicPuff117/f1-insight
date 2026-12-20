@@ -12,6 +12,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
+      COMPOSE_FILE: "compose.yaml:ops/compose.ci.yaml"
       APP_REVISION: ${{ github.sha }}
       API_URL: ${{ vars.API_URL }}
       GRAFANA_ADMIN_PASSWORD_FILE: /tmp/f1-insight-grafana-admin-password
@@ -48,8 +49,12 @@ jobs:
           docker compose exec -T app python -c "from pathlib import Path; assert Path('.state/probe').read_text() == 'ok'"
       - name: Test web and Android API via Caddy
         run: |
-          curl --retry 5 --retry-connrefused -fsS http://localhost/api/health
-          python ops/check.py http://localhost --revision "$GITHUB_SHA"
+          set -euo pipefail
+          # The state test recreates edge, so resolve its port afterwards.
+          address="$(docker compose port edge 80)"
+          [[ "$address" =~ ^127\.0\.0\.1:[1-9][0-9]{0,4}$ ]] || { echo "Expected a loopback port for Caddy"; exit 1; }
+          curl --retry 5 --retry-connrefused -fsS "http://$address/api/health"
+          python ops/check.py "http://$address" --revision "$GITHUB_SHA"
       - name: Validate provisioned monitoring stack
         run: python3 ops/monitoring/validate.py --runtime
       - name: Export verified Linux image

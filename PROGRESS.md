@@ -1,5 +1,14 @@
 # F1 Insight · 20.12.2026 · День 35
 
+`main` / `65848a2`: GitHub Actions остановился на `check` из-за занятого
+порта 443 на runner, до сборки APK и деплоя. Публичный API отдаёт `cf1ef12`.
+Добавлен `ops/compose.ci.yaml` только для `check`: динамический порт HTTP
+на 127.0.0.1, без публикации HTTPS. После пересоздания сервисов адрес
+определяется через `docker compose port edge 80`. Проверены обе конфигурации
+через `docker compose config --format json` в отдельном временном каталоге
+(Compose v5.8.1, без запуска контейнеров), YAML, `bash -n`, `python -m unittest
+ops.test_check` — 3 OK. Полный запуск ожидает push владельца.
+
 `main` / `cf1ef12`: [Actions №12](https://github.com/MagicPuff117/f1-insight/actions/runs/50661821100)
 успешен, `ops/check.py` подтвердил SHA, веб, API, Android CORS и FIA.
 GigaChat 4 708B реализовал общую шахматную линию старта/финиша для

@@ -1,0 +1,7 @@
+# CI uses HTTP on loopback. Let Docker allocate the host port on each start.
+services:
+  edge:
+    ports: !override
+      - target: 80
+        host_ip: 127.0.0.1
+        protocol: tcp

@@ -308,6 +308,14 @@ def answer(request):
                 if not regulations.valid_citations(content, sources):
                     return reply("error", "Не могу подтвердить ответ по найденным статьям. См. оригиналы FIA."
                                  if ru else "Cannot verify the answer against these articles. See the FIA excerpts.")
+                # A valid citation alone cannot distinguish two compounds from two stops.
+                if (sources[0]["ref"] == "B6.3.6"
+                        and re.search(r"\b(?:два|двух|двумя|two|2)[ -]+(?:пит[ -]?стоп|pit[ -]?stop)", text)
+                        and re.search(r"обязател|требу|нужн|mandatory|required|require|must|need", text)):
+                    content = "B6.3.6: " + (insights.RULES["B6.3.6"] if ru else
+                        "This article does not require two pit stops. Unless intermediate or wet tyres "
+                        "are used, drivers must use at least two different dry compounds, including "
+                        "at least one mandatory race compound.")
             if steps[-1]["tool"] == "compare_laps" and any(c.isdigit() for c in content):
                 content = ""
             return reply("ok", content)

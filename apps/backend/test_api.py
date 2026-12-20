@@ -188,6 +188,28 @@ class ChatAPI(AuthenticatedTest):
             self.assertEqual(result["status"],"clarify")
         self.post.assert_not_called()
 
+    def test_hourly_limit_disabled_without_disabling_run_budget(self):
+        for value in ("0", "9223372036854775807"):
+            with self.subTest(value=value), patch.dict(os.environ, AI_HOURLY_LIMIT=value, AI_RUN_LIMIT="12"):
+                main.run_calls = 0
+                main.calls.clear()
+                for _ in range(12):
+                    main.reserve_call()
+                self.assertFalse(main.calls)
+                with self.assertRaises(main.HTTPException) as exc:
+                    main.reserve_call()
+                self.assertEqual(exc.exception.status_code, 429)
+        self.post.assert_not_called()
+
+    def test_positive_hourly_limit(self):
+        main.calls.clear()
+        main.run_calls = 0
+        with patch.dict(os.environ, AI_HOURLY_LIMIT="1"):
+            main.reserve_call()
+            with self.assertRaises(main.HTTPException) as exc:
+                main.reserve_call()
+            self.assertEqual(exc.exception.status_code, 429)
+
     def test_local_rule_search(self):
         examples = [
             ("A2.2.1","A2.2.1",9,"Points awarded"),
@@ -206,6 +228,17 @@ class ChatAPI(AuthenticatedTest):
             self.assertEqual(main.regulations.search(query),[])
         self.assertEqual([h["page"] for h in main.regulations.search("C5.2.10")],[64,65])
         self.post.assert_not_called()
+
+    def test_two_stops_are_not_two_compounds(self):
+        for lang, question, expected in [
+            ("ru", "В 2026 году обязательны два пит-стопа в сухой гонке?", "не требование двух пит-стопов"),
+            ("en", "Under FIA rules are two pit stops mandatory in a dry race?", "does not require two pit stops"),
+        ]:
+            self.post.side_effect = [self.model("search_rules", query="B6.3.6"),
+                httpx.Response(200, request=httpx.Request("POST","https://example.invalid"),
+                    json={"choices":[{"message":{"content":"Да. B6.3.6"}}]})]
+            result = self.client.post("/api/chat", json=self.body | dict(question=question, lang=lang)).json()
+            self.assertIn(expected, result["answer"])
 
     def test_rules_agent_grounding(self):
         question=self.body|dict(question="Какой лимит рекуперации за круг по статье C5.2.10?")
@@ -501,8 +534,7 @@ class API(AuthenticatedTest):
         self.assertEqual((cache["events"], post.call_count, main.run_calls), (1, 4, 4))
         self.assertEqual((model["events"], model["errors"], model["missing_usage"]), (4, 3, 3))
         self.assertEqual((model["input_tokens"], model["output_tokens"]), (20, 7))
-        self.assertIsNone(model["estimated_cost"])
-        self.assertEqual(model["unpriced_calls"], 4)
+        self.assertTrue({"estimated_cost", "currency", "unpriced_calls"}.isdisjoint(model))
         db = sqlite3.connect(main.metrics.database())
         self.addCleanup(db.close)
         rows = db.execute("SELECT trace_id,error FROM events ORDER BY id").fetchall()

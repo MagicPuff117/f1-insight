@@ -319,12 +319,15 @@ def reserve_call(payload=None):
             raise HTTPException(409, "Разбор уже выполняется. Дождитесь ответа.")
         if "AI_RUN_LIMIT" in os.environ and run_calls >= int(os.environ["AI_RUN_LIMIT"]):
             raise HTTPException(429, "Лимит новых разборов на этот запуск исчерпан.")
-        now = monotonic()
-        while calls and calls[0] <= now - 3600:
-            calls.popleft()
-        if len(calls) >= int(os.getenv("AI_HOURLY_LIMIT", "10")):
-            raise HTTPException(429, "Лимит разборов на этот час исчерпан.")
-        calls.append(now)
+        limit = int(os.getenv("AI_HOURLY_LIMIT", "10"))
+        # The previous release treats 0 as a total ban. Accept its migration value too.
+        if limit not in (0, 2**63 - 1):
+            now = monotonic()
+            while calls and calls[0] <= now - 3600:
+                calls.popleft()
+            if len(calls) >= limit:
+                raise HTTPException(429, "Лимит разборов на этот час исчерпан.")
+            calls.append(now)
         run_calls += 1
         if payload is not None:
             pending.add(payload)
